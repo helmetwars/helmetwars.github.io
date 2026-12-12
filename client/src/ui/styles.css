@@ -1507,3 +1507,12 @@ input[type='range'] { width: 100%; accent-color: var(--orange); }
   .vitals { zoom: 0.72; left: 24px; bottom: 14px; }
   .arsenal { zoom: 0.72; right: 18px; bottom: 14px; }
 }
+
+/* 3D blocked, and error messages that can be closed. */
+.problem { pointer-events: auto; display: flex; align-items: start; gap: 10px; }
+.problem button { flex: none; font-size: 16px; line-height: 1; padding: 2px 4px; }
+.closer.no3d { z-index: 60; }
+.closer .panel.no3d-card { width: min(620px, 94vw); max-height: 92vh; overflow: auto; }
+.closer .panel.no3d-card ul { margin: 0; padding-left: 20px; text-align: left; display: grid; gap: 6px; }
+.closer .panel.no3d-card > div { display: flex; gap: 12px; width: 100%; }
+.teams.one { grid-template-columns: minmax(0, 620px); justify-content: center; }

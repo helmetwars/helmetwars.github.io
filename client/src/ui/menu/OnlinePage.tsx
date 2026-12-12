@@ -5,10 +5,10 @@ import { inviteLink } from '../Invite';
 import { publicServer } from '../../game/networking/session';
 import { sideColor, sideName } from '../../game/core/teams';
 import { BotChoice, Dropdown, MAP_NOTES } from './choices';
-import { Picture, type MenuProps } from './common';
+import { BLOCKED, Picture, type MenuProps } from './common';
 
 /** Play with friends: make or join a room, then the host starts the match. */
-export function OnlinePage({ online, open, loading }: MenuProps) {
+export function OnlinePage({ online, open, loading, blocked }: MenuProps) {
   const { state, session, code, setCode } = online;
   const [copied, setCopied] = useState('');
   const { room } = state;
@@ -33,23 +33,23 @@ export function OnlinePage({ online, open, loading }: MenuProps) {
             <Icon name="plus" />
             <h2 className="display">Create a room</h2>
             <p>You get a code to send to your friends. You choose the mode and start the match.</p>
-            <button className="primary display" disabled={busy} onClick={() => session.create(online.you())}>
-              Create room
+            <button className="primary display" disabled={busy || blocked} onClick={() => session.create(online.you())}>
+              {blocked ? BLOCKED : 'Create room'}
             </button>
           </section>
           <form
             className="panel"
             onSubmit={(e) => {
               e.preventDefault();
-              session.join(code, online.you());
+              if (!blocked) session.join(code, online.you());
             }}
           >
             <Icon name="link" />
             <h2 className="display">Join a room</h2>
             <p>Type the code a friend sent you.</p>
             <input className="display" value={code} maxLength={NET.codeLength} placeholder="CODE" aria-label="Room code" autoCapitalize="characters" onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} />
-            <button className="primary display" disabled={busy || code.length !== NET.codeLength}>
-              Join room
+            <button className="primary display" disabled={busy || blocked || code.length !== NET.codeLength}>
+              {blocked ? BLOCKED : 'Join room'}
             </button>
           </form>
         </div>
@@ -81,9 +81,8 @@ export function OnlinePage({ online, open, loading }: MenuProps) {
       teams[wish(p.team) && teams[p.team!]!.length < cap ? p.team! : smallest]!.push(p);
     }
   } else {
-    const all = [...people, ...bots];
-    teams[0] = all.slice(0, Math.ceil(all.length / 2));
-    teams[1] = all.slice(teams[0].length);
+    teams[0] = [...people, ...bots];
+    teams.length = 1;
   }
   const mySide = Math.max(0, teams.findIndex((t) => t.some((p) => p.id === state.you)));
   const nextSide = (mySide + 1) % sides;
@@ -130,10 +129,7 @@ export function OnlinePage({ online, open, loading }: MenuProps) {
               {column(`${sideName(side).replace(/^./, (c) => c.toUpperCase())} team`, side === 0 ? 'b' : side === 1 ? 'a red' : 'a', list, side < 2 ? undefined : sideColor(side))}
             </Fragment>
           ) : (
-            <Fragment key={side}>
-              {side > 0 && <b className="versus display">+</b>}
-              {column('Players', side === 0 ? 'a' : 'b', list)}
-            </Fragment>
+            <Fragment key={side}>{column('Players', 'a', list)}</Fragment>
           ),
         )}
       </div>
@@ -154,8 +150,8 @@ export function OnlinePage({ online, open, loading }: MenuProps) {
           <Dropdown label="Bot difficulty" value={s.difficulty} off={!host || count === 0} options={(Object.keys(DIFFICULTIES) as DifficultyId[]).map((id) => ({ id, name: DIFFICULTIES[id].name }))} pick={(difficulty) => set({ difficulty })} />
           <Dropdown label="Health" value={s.health} off={!host} options={(Object.keys(HEALTH_MODES) as HealthMode[]).map((id) => ({ id, name: HEALTH_MODES[id].name }))} pick={(health) => set({ health })} />
         </div>
-        <button className="primary start display" disabled={!host || loading || room.playing} onClick={() => session.start()}>
-          <Icon name="play" /> {host ? 'Start match' : 'Waiting for the host'}
+        <button className="primary start display" disabled={!host || loading || blocked || room.playing} onClick={() => session.start()}>
+          <Icon name="play" /> {blocked ? BLOCKED : !host ? 'Waiting for the host' : room.playing ? 'Match in progress' : loading ? 'Loading…' : 'Start match'}
         </button>
       </div>
       <div className="room-share">

@@ -23,6 +23,7 @@ import { Results } from '../ui/Results';
 import { Fps } from '../ui/Fps';
 import { Stage } from '../ui/Stage';
 import { TouchControls } from '../ui/TouchControls';
+import { NoGraphics } from '../ui/NoGraphics';
 
 type Phase = 'loading' | 'menu' | 'playing' | 'paused' | 'down' | 'results';
 
@@ -67,6 +68,9 @@ export function App() {
   const [settings, setSettings] = useState(() => ownedOnly(loadSettings()));
   const [profile, setProfile] = useState(loadProfile);
   const [problem, setProblem] = useState('');
+  /** 3D could not start: the menus work, the play buttons do not. */
+  const [no3d, setNo3d] = useState(false);
+  const [no3dCard, setNo3dCard] = useState(false);
   /** A new player in this browser has not chosen a name yet. */
   const [named, setNamed] = useState(hasName);
   const [hit, setHit] = useState<(ShotFeedback & { id: number }) | null>(null);
@@ -90,12 +94,19 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    const block = (what: string, error: unknown) => {
+      // The raw error is for developers only.
+      console.error(what, error);
+      setNo3d(true);
+      setNo3dCard(true);
+      setPhase('menu');
+      splashDone();
+    };
     let instance: Game;
     try {
       instance = new Game(canvas.current!, ownedOnly(loadSettings()));
     } catch (error) {
-      setProblem(`Could not start 3D graphics: ${String(error)}`);
-      splashDone();
+      block('Could not start 3D graphics', error);
       return;
     }
     game.current = instance;
@@ -155,15 +166,14 @@ export function App() {
     load().then(
       (missing) => {
         if (game.current !== instance) return;
-        if (missing.length) setProblem(`${missing.length} models not built yet: showing block placeholders.`);
+        if (import.meta.env.DEV && missing.length) setProblem(`${missing.length} models not built yet: showing block placeholders.`);
         setPhase('menu');
         setHud(instance.hud());
         splashProgress(1, 'Ready');
         splashDone();
       },
       (error) => {
-        setProblem(`Could not load the map: ${String(error)}`);
-        splashDone();
+        if (game.current === instance) block('Could not load the game', error);
       },
     );
     // Losing pointer lock (Escape) pauses the game.
@@ -231,10 +241,21 @@ export function App() {
     link.onChange = setNet;
     link.onStart = async (start) => {
       const g = game.current;
-      if (!g) return;
+      const giveUp = (reason: string) => {
+        link.leave();
+        setRemote(false);
+        setTab('online');
+        setProblem(reason);
+      };
+      if (!g) return giveUp('Left the room: 3D graphics are not available in this browser.');
       const match = new RemoteMatch(link, link.state.you, start.mode, start.scoreLimit, start.state, MAPS[start.map]);
       g.applySettings(ownedOnly(loadSettings()));
-      await g.useMap(start.map);
+      try {
+        await g.useMap(start.map);
+      } catch (error) {
+        console.error('Could not load the map', error);
+        return giveUp('Left the room: the map did not load. Check your connection and join again.');
+      }
       // You may have left while the map was loading.
       if (game.current !== g || link.state.status === 'idle') return;
       g.beginOnline(match);
@@ -281,7 +302,7 @@ export function App() {
   /** Starts a match or practice with the saved settings. */
   const play = async (match: boolean, lesson = false) => {
     const g = game.current;
-    if (!g) return;
+    if (!g || no3d) return setProblem('The game cannot start: 3D graphics are not available in this browser.');
     inMatch.current = match;
     // Starting a match of your own leaves any online room.
     session.current.leave();
@@ -291,7 +312,8 @@ export function App() {
     try {
       await g.useMap(latest.map);
     } catch (error) {
-      setProblem(`Could not load the map: ${String(error)}`);
+      console.error('Could not load the map', error);
+      setProblem('The map did not load. Check your connection and try again.');
       return;
     }
     if (lesson) g.beginTutorial();
@@ -346,7 +368,15 @@ export function App() {
     <main className={TOUCH ? 'touch' : undefined}>
       <canvas ref={canvas} />
       <Fps />
-      {problem && phase !== 'playing' && <p className="problem">{problem}</p>}
+      {problem && phase !== 'playing' && (
+        <p className="problem" role="alert">
+          {problem}
+          <button aria-label="Close message" onClick={() => setProblem('')}>
+            ✕
+          </button>
+        </p>
+      )}
+      {no3dCard && <NoGraphics close={() => setNo3dCard(false)} />}
       {phase === 'playing' && hud && <Hud hud={hud} onAirdrop={(gun) => game.current?.takeAirdrop(gun)} />}
       {phase === 'playing' && hud && loadSettings().emoteButton && (
         <button className="emote-button display" aria-label="Emote" onClick={() => game.current?.requestEmote()}>
@@ -391,6 +421,7 @@ export function App() {
             profile={profile}
             refresh={() => setProfile(loadProfile())}
             loading={phase === 'loading'}
+            blocked={no3d}
             play={play}
             settings={settings}
             change={change}

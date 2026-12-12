@@ -23,6 +23,9 @@ export interface Online {
   you(): NetProfile;
 }
 
+/** Shown on a play button that cannot work. */
+export const BLOCKED = '3D is blocked';
+
 export interface MenuProps {
   online: Online;
   settings: Settings;
@@ -32,6 +35,8 @@ export interface MenuProps {
   refresh(): void;
   open(tab: Tab): void;
   loading: boolean;
+  /** 3D graphics could not start, so nothing can be played. */
+  blocked: boolean;
   /** Starts a match with the saved setup, or free practice. */
   /** Starts a match, or practice: alone, or with the tutorial. */
   play(match: boolean, lesson?: boolean): void;
