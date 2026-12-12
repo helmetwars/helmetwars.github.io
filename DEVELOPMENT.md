@@ -159,6 +159,17 @@ Last updated 2026-11-28. Phase 1 and the start of Phase 2 (Scrapyard environment
 - **Names are not accounts.** Two people with the same name share one row; the name is the key. Nothing filters rude names yet.
 - Types: `@types/node` added as a dev dependency so the server code type-checks.
 - **Not tested against the live database.** The table is confirmed readable and not writable with the publishable key; the server path needs a real online match to check.
+### Update plan Phase 0a: audit fixes (2026-12-12)
+
+The plan is `UPDATE_PLAN.md` (kept out of git because it lists security holes). Branch `phase-0a-audit`, not merged, not deployed.
+
+- **No 3D:** a card explains it, play buttons say "3D is blocked", and Home, Locker and Play show a flat helmet.
+- **Numbers and layout:** launchers no longer read "Infinity hits" (the rocket reads "2 blasts", its real damage), reused item names are unique, the Armory no longer overlaps, the third map is uncovered, and the FPS bar is off by default.
+- **Menus:** Skins tab in the Locker, one redeem box (Shop), one premium button, player patch notes on Versions (edit `client/src/data/versions.json` by hand).
+- **Checked:** type check, 449 tests and a client build. **No screen was looked at in a browser.**
+- **Not done:** the item pictures for no-3D are not rendered. With `npm run dev` running, `npm run thumbs` writes them to `client/public/thumbs` (uses Google Chrome); commit the result.
+- **Owner to decide:** an Online and a Practice leaderboard (audit design item 17); which slur spellings to add to `shared/names.ts`; whether Custom should also leave the Home screen.
+
 ### Leaderboard lock (Phase 0g, 2026-12-12)
 
 - `supabase/lock-leaderboard.sql` (owner's SQL): `submit_result` caps numbers, refuses rude names and takes one result per name every 60 s; `ensure_player` is server-only; row level security makes the table read-only for the public key.
