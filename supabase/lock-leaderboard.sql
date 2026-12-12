@@ -115,7 +115,10 @@ as $$
 declare
   v_name text := left(btrim(regexp_replace(coalesce(p_name, ''), '[[:cntrl:]<>]', '', 'g')), 32);
 begin
-  if v_name = '' or v_name = 'Player' or not public.name_allowed(v_name) then
+  -- No rude names, no default names ("Player 12") and no bot names (shared/names.ts).
+  if v_name = '' or lower(v_name) ~ '^player ?[0-9]*$'
+     or lower(v_name) in ('rivet', 'bolt', 'sprocket', 'crank', 'torque', 'gasket', 'piston')
+     or not public.name_allowed(v_name) then
     return;
   end if;
   if exists (select 1 from public.leaderboard where name = v_name and last_submit > now() - interval '60 seconds') then

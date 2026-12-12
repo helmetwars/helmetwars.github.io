@@ -1,3 +1,4 @@
+import { BOT_NAMES } from '../names';
 import { HELMET_IDS } from '../game-config/helmets';
 import { ITEMS, ITEM_RULES as R } from '../game-config/items';
 import { GRENADES, GRENADE_RULES } from '../game-config/grenades';
@@ -19,7 +20,7 @@ import { hasLineOfSight, type MapDefinition } from './world';
 
 export const YOU = 'you';
 
-const NAMES = ['Rivet', 'Bolt', 'Sprocket', 'Crank', 'Torque', 'Gasket', 'Piston'];
+const NAMES = BOT_NAMES;
 
 /**
  * The local player against bots. The player keeps their own movement, blaster and items; the match

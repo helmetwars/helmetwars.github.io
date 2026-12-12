@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MAX_PER_MATCH, MAX_SECONDS } from '../client/src/game/core/leaderboardRules';
-import { isNameAllowed, plain } from '../shared';
+import { BOT_NAMES, isDefaultName, isNameAllowed, plain } from '../shared';
 
 const sql = readFileSync(new URL('../supabase/lock-leaderboard.sql', import.meta.url), 'utf8');
 const words = [...sql.split('insert into public.blocked_words')[1]!.split('on conflict')[0]!.matchAll(/\('([a-z]+)'\)/g)].map((m) => m[1]!);
@@ -14,6 +14,12 @@ describe('lock-leaderboard.sql', () => {
       expect(plain(word), word).toBe(word);
       expect(isNameAllowed(word), word).toBe(false);
     }
+  });
+
+  it('refuses the same default and bot names as the game', () => {
+    expect(sql).toContain(`(${BOT_NAMES.map((n) => `'${n.toLowerCase()}'`).join(', ')})`);
+    for (const name of ['Player', 'player 6', 'Player176', 'Rivet']) expect(isDefaultName(name), name).toBe(true);
+    for (const name of ['Ruben', 'Player One', 'Bolton']) expect(isDefaultName(name), name).toBe(false);
   });
 
   it('caps a match at the same numbers as the browser', () => {

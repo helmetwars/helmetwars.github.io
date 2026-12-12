@@ -3,6 +3,7 @@
  * can fake them: the numbers are capped (leaderboardRules.ts), and online matches are the only ones the
  * server checks. The owner accepted this on 2026-11-30 (see CLAUDE.md).
  */
+import { isDefaultName } from '@helmet-wars/shared';
 import { cleanSubmission, type Submission } from './leaderboardRules';
 
 export { MAX_PER_MATCH, cleanSubmission, type Submission } from './leaderboardRules';
@@ -14,6 +15,7 @@ const SUPABASE_KEY = ((import.meta.env?.VITE_SUPABASE_KEY as string | undefined)
 export async function submitResult(raw: Submission): Promise<void> {
   if (!SUPABASE_URL || !SUPABASE_KEY) return;
   const r = cleanSubmission(raw);
+  if (isDefaultName(r.name)) return;
   try {
     await fetch(`${SUPABASE_URL}/rest/v1/rpc/submit_result`, {
       method: 'POST',

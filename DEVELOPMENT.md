@@ -163,6 +163,7 @@ Last updated 2026-11-28. Phase 1 and the start of Phase 2 (Scrapyard environment
 
 - `supabase/lock-leaderboard.sql` (owner's SQL): `submit_result` caps numbers, refuses rude names and takes one result per name every 60 s; `ensure_player` is server-only; row level security makes the table read-only for the public key.
 - **Owner action:** run it once in the Supabase SQL editor, after `leaderboard.sql`. It has not been run or tested against a database; `tests/lock-leaderboard.test.ts` only checks its copied words and caps.
+- The function also refuses default names ("Player 12") and bot names, and the board censors flagged names when it shows them.
 - **Still open:** the public key can still call `submit_result` with any new name, so junk rows are still possible, and can add to or delay another player's row. The database name check does not catch scrambles or near misses.
 
 ### Ridgeline, a sniper map (owner's request, 2026-11-30)

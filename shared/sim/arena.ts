@@ -1,3 +1,4 @@
+import { BOT_NAMES } from '../names';
 import { DIFFICULTIES, HEALTH_MODES, MODES, FREE_FOR_ALL, MAX_TEAMS, type DifficultyId, type HealthMode, type MatchConfig, type ModeId } from '../game-config/match';
 import { GRENADES, GRENADE_RULES } from '../game-config/grenades';
 import { HELMET_IDS } from '../game-config/helmets';
@@ -25,7 +26,6 @@ import type { Drop, Objective } from './objectives';
 import { hasLineOfSight, type MapDefinition } from './world';
 import type { ZipRide } from './zipline';
 
-const BOT_NAMES = ['Rivet', 'Bolt', 'Sprocket', 'Crank', 'Torque', 'Gasket', 'Piston'];
 /** How far back a shot may be judged, in ticks: a quarter of a second. */
 const MAX_REWIND = 15;
 
