@@ -89,7 +89,7 @@ button.flat:disabled { opacity: 0.6; }
 .title h1 { font-size: 78px; line-height: 0.95; text-transform: uppercase; text-shadow: 0 4px 16px rgb(0 0 0 / 0.5); }
 .title p { font-size: 21px; font-weight: 600; color: #dde2f0; text-shadow: 0 2px 8px rgb(0 0 0 / 0.7); }
 .rail { position: absolute; left: 42px; top: 272px; width: 340px; display: grid; gap: 10px; }
-.rail button { display: flex; align-items: center; gap: 20px; height: 68px; padding: 0 24px; border-radius: 11px; background: rgb(26 30 46 / 0.86); border: 1px solid var(--line); font-size: 27px; text-align: left; text-transform: capitalize; transition: transform 0.12s, border-color 0.12s; }
+.rail button { display: flex; align-items: center; gap: 20px; height: 68px; padding: 0 24px; border-radius: 11px; background: rgb(26 30 46 / 0.86); border: 1px solid var(--line); font-size: 27px; text-align: left; transition: transform 0.12s, border-color 0.12s; }
 .rail button > .icon:first-child { font-size: 32px; }
 .rail button > .icon:nth-of-type(2) { margin-left: auto; font-size: 18px; opacity: 0; }
 .rail button:hover { transform: translateX(4px); border-color: var(--orange); }
@@ -186,15 +186,15 @@ button.flat:disabled { opacity: 0.6; }
 .filters button { height: 42px; min-width: 98px; padding: 0 20px; border-radius: 21px; border: 2px solid rgb(255 255 255 / 0.18); background: rgb(24 28 46 / 0.82); font-size: 18px; text-transform: uppercase; }
 .filters button:hover { border-color: var(--orange); }
 .filters button[aria-selected='true'] { border-color: var(--orange-lit); background: rgb(150 80 30 / 0.7); box-shadow: 0 0 14px rgb(255 130 30 / 0.4); }
-.rack { position: absolute; left: 26px; right: 24px; top: 220px; bottom: 12px; overflow-y: auto; padding: 28px 4px 10px; display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 288px; gap: 20px; }
+.rack { position: absolute; left: 26px; right: 24px; top: 220px; bottom: 12px; overflow-y: auto; padding: 28px 4px 10px; display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 330px; align-content: start; gap: 20px; }
 .arm { position: relative; min-width: 0; border-radius: 16px; border: 2px solid rgb(255 255 255 / 0.17); background: linear-gradient(rgb(46 52 76 / 0.86), rgb(24 27 44 / 0.92)); box-shadow: inset 0 -14px 18px -16px rgb(255 130 40 / 0.55); text-align: left; transition: transform 0.12s, border-color 0.12s; }
 .arm:hover { transform: translateY(-4px); border-color: rgb(255 170 90 / 0.8); }
 .arm.sidearm { cursor: default; }
 .arm[aria-pressed='true'] { border: 3px solid var(--orange-lit); box-shadow: 0 0 22px rgb(255 128 30 / 0.55), inset 0 0 40px rgb(255 128 30 / 0.22); }
-.arm > img, .arm > .picture-wait { position: absolute; left: 14px; right: 14px; top: 8px; width: calc(100% - 28px); height: 178px; object-fit: contain; filter: drop-shadow(0 10px 10px rgb(0 0 0 / 0.45)); }
+.arm > img, .arm > .picture-wait { position: absolute; left: 14px; right: 14px; top: 8px; width: calc(100% - 28px); height: 158px; object-fit: contain; filter: drop-shadow(0 10px 10px rgb(0 0 0 / 0.45)); }
 .arm .chosen { position: absolute; right: -2px; top: -2px; z-index: 1; display: grid; place-items: center; width: 54px; height: 40px; border-radius: 0 14px 0 18px; background: var(--orange-lit); font-size: 28px; }
 .arm > em { position: absolute; left: 14px; top: 12px; padding: 3px 10px; border-radius: 7px; background: rgb(0 0 0 / 0.4); font-size: 13px; color: var(--muted); text-transform: uppercase; }
-.arm .label { position: absolute; left: 22px; bottom: 36px; display: grid; }
+.arm .label { position: absolute; left: 22px; right: 12px; bottom: 120px; display: grid; }
 .arm .label b { font-size: 33px; line-height: 1; white-space: nowrap; }
 .arm .label small { margin-top: 3px; font-size: 18px; font-weight: 500; color: #d5d9ea; }
 .arm dl { position: absolute; right: 8px; bottom: 8px; width: 200px; padding: 8px 12px; border-radius: 10px; background: rgb(8 10 20 / 0.45); }
@@ -408,7 +408,7 @@ button.gold:hover:enabled { filter: brightness(1.08); }
 
 /* Play */
 .modes-rail { top: 268px; width: 330px; }
-.rooms { position: absolute; right: 36px; top: 262px; width: 380px; display: grid; gap: 14px; }
+.rooms { position: absolute; right: 36px; top: 412px; width: 380px; display: grid; gap: 14px; }
 .room-button { display: flex; align-items: center; gap: 16px; height: 78px; padding: 0 26px; font-size: 30px; text-transform: uppercase; }
 .room-button:hover { border-color: var(--orange); }
 .join { padding: 16px 22px; }
@@ -457,7 +457,7 @@ select, .name input, .who input { padding: 10px 14px; border-radius: 9px; border
 
 /* Locker and shop */
 .detail { position: absolute; right: 40px; top: 270px; width: 330px; display: grid; justify-items: start; gap: 12px; text-shadow: 0 2px 8px rgb(0 0 0 / 0.7); }
-.detail h2, .offer h2 { font-size: 56px; line-height: 1; text-transform: capitalize; }
+.detail h2, .offer h2 { font-size: 56px; line-height: 1; }
 .detail p, .offer p { font-size: 16px; line-height: 1.45; }
 .detail button { width: 100%; height: 70px; margin-top: 12px; text-shadow: none; }
 .detail .primary { font-size: 20px; }
@@ -1521,3 +1521,18 @@ input[type='range'] { width: 100%; accent-color: var(--orange); }
 .hero2d { position: absolute; translate: -50% -50%; width: 26%; pointer-events: none; }
 .hero2d img { width: 100%; height: auto; display: block; }
 .stage.compact .hero2d { position: static; translate: none; width: 220px; align-self: center; }
+
+/* Grenades sit below the guns, inside the same scrolling list. */
+.armory-grenades { grid-column: 1 / -1; align-self: start; }
+.armory-grenades h2 { font-size: 34px; text-transform: uppercase; }
+.armory-grenades p { margin: 4px 0 12px; color: #e4e7f4; }
+/* A third map wraps to a second row; the friends panel sits under the cards. */
+.map-cards button { height: 140px; }
+/* Emote bubbles wrap in the narrow pass cells instead of being cut off. */
+.cell .emote-art em, .pass-card .emote-art em { white-space: normal; width: max-content; max-width: 100%; padding: 0 4px; font-size: 11px; line-height: 1.1; }
+/* Dark scrollbars. */
+:root { color-scheme: dark; scrollbar-color: #4a5270 rgb(10 12 24 / 0.6); }
+/* Tiles and links that cannot be used look it. */
+.mode:disabled { filter: grayscale(1) brightness(0.65); cursor: default; }
+.link:disabled { opacity: 0.45; text-decoration: none; cursor: default; }
+.wallet button { font-weight: 900; font-size: 18px; }

@@ -251,7 +251,7 @@ export function SettingsPage({ settings, change, refresh }: MenuProps) {
   const props = { settings, change };
   const options: [Section, string, IconName][] = [
     ['controls', 'Controls', 'gamepad'], ['audio', 'Audio', 'speaker'],
-    ['graphics', 'Graphics', 'monitor'], ['access', 'Accessibility', 'person'], ['account', 'Account', 'person'], ['codes', 'Codes', 'sparkle'],
+    ['graphics', 'Graphics', 'monitor'], ['access', 'Accessibility', 'heart'], ['account', 'Account', 'person'], ['codes', 'Codes', 'sparkle'],
   ];
   return (
     <>

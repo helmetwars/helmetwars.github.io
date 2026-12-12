@@ -76,27 +76,25 @@ export function ArmoryPage({ settings, change }: MenuProps) {
             </button>
           );
         })}
+        {(filter === 'all' || filter === 'grenades') && (
+          <section className="armory-grenades">
+            <h2 className="display">Grenades</h2>
+            <p>Press Q to throw. Everyone starts each life with one of each.</p>
+            <div className="grenade-rack">
+              {(Object.keys(GRENADES) as GrenadeKind[]).map((kind) => {
+                const g = GRENADES[kind];
+                return (
+                  <div key={kind} className="grenade-card" style={{ '--grenade': g.color } as React.CSSProperties}>
+                    <b className="display">{g.name}</b>
+                    <small>{g.note}</small>
+                    <span className="grenade-key display">Q</span>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
       </div>
-      {(filter === 'all' || filter === 'grenades') && (
-        <>
-          <div className="armory-title">
-            <h1 className="display">Grenades</h1>
-            <p className="display">Press Q to throw. Everyone starts each life with one of each.</p>
-          </div>
-          <div className="grenade-rack">
-            {(Object.keys(GRENADES) as GrenadeKind[]).map((kind) => {
-              const g = GRENADES[kind];
-              return (
-                <div key={kind} className="grenade-card" style={{ '--grenade': g.color } as React.CSSProperties}>
-                  <b className="display">{g.name}</b>
-                  <small>{g.note}</small>
-                  <span className="grenade-key display">Q</span>
-                </div>
-              );
-            })}
-          </div>
-        </>
-      )}
     </>
   );
 }

@@ -82,14 +82,14 @@ export function Menu(props: MenuProps & { tab: Tab; place(place: HeroPlace | nul
         <div className="wallet" title="Earned by playing. Nothing is sold for real money.">
           <span>
             <Coin /> {profile.wallet.coins.toLocaleString('en')}
-            <button aria-label="How to earn coins" onClick={() => open('pass')}>
-              <Icon name="plus" />
+            <button aria-label="How to earn coins" title="How to earn coins" onClick={() => open('pass')}>
+              ?
             </button>
           </span>
           <span>
             <Icon name="gem" /> {profile.wallet.gems.toLocaleString('en')}
-            <button aria-label="How to earn gems" onClick={() => open('pass')}>
-              <Icon name="plus" />
+            <button aria-label="How to earn gems" title="How to earn gems" onClick={() => open('pass')}>
+              ?
             </button>
           </span>
         </div>

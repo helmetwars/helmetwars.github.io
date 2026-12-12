@@ -137,7 +137,7 @@ export function HomePage({ settings, change, profile, refresh, open, loading, bl
         </button>
         <button className="mode duel" disabled={loading || blocked} title={blocked ? BLOCKED : loading ? 'Still loading' : undefined} onClick={() => start('hill')}>
           <b className="display">King of</b>
-          <span className="display">The Hill</span>
+          <span className="display">the Hill</span>
           <div>
             <Icon name="crown" />
             <Picture look={{ helmet: 'knight', turn: -0.35 }} />
