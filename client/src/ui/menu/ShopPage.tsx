@@ -1,4 +1,4 @@
-import { BUNDLES, COSMETICS, DAILY_GIFT, EXCHANGES, RARITIES, RARITY_ORDER, SEASON, bundleLevel, cosmetic, type Cosmetic, type Price } from '@helmet-wars/shared';
+import { BUNDLES, COSMETICS, DAILY_GIFT, EXCHANGES, HELMETS, RARITIES, RARITY_ORDER, SEASON, bundleLevel, cosmetic, type Cosmetic, type Price } from '@helmet-wars/shared';
 import { useEffect, useState } from 'react';
 import { buyItem, claimDailyGift, exchangeCurrency, levelOf } from '../../game/core/progress';
 import { RedeemBox } from './RedeemBox';
@@ -63,7 +63,8 @@ export function ShopPage({ settings, change, profile, refresh }: MenuProps) {
       )}
       <ItemArt item={item} />
       <small>{RARITIES[item.rarity].name}</small>
-      <span>{item.name}</span>
+      {item.type !== 'emote' && <span>{item.name}</span>}
+      {item.type === 'skin' && <span className="skin-for">for {HELMETS[item.helmet!].name}</span>}
       <b>{owns(wallet, item.id) ? equipped(settings, item) ? 'Equipped' : 'Owned' : <Tag price={item.price!} />}</b>
     </button>
   );
@@ -398,6 +399,7 @@ function Closer({ id, close, buy, settings, change, wallet, level }: Pick<MenuPr
         ))}
       </div>
       <h3 className="display">{name}</h3>
+      {!bundle && item.type === 'skin' && <p className="skin-for">for {HELMETS[item.helmet!].name}</p>}
       {!bundle && <span className={`rarity ${item.rarity}`}>{item.rarity}</span>}
       <p className="ask-note">{bundle ? `${items.map((i) => i.name).join(' + ')}. Looks only: it never changes combat.` : describe(item)}</p>
       {!have && (

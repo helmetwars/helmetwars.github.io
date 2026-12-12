@@ -35,7 +35,6 @@ export function PassPage({ profile, refresh, open }: MenuProps) {
       <Currency kind={PREMIUM.price.currency} /> {PREMIUM.price.amount}
     </>
   );
-  const prize = cosmetic('skin:gold-champion')!;
 
   return (
     <>
@@ -81,7 +80,7 @@ export function PassPage({ profile, refresh, open }: MenuProps) {
               {confirm ? 'Confirm' : price}
             </button>
           )}
-          <small>{wallet.premium ? 'Thanks for playing.' : 'Gems are earned by playing. No real money.'}</small>
+          <small>{wallet.premium ? 'Thanks for playing.' : affordable ? 'Gems are earned by playing. No real money.' : `${PREMIUM.price.amount - wallet.gems} more gems needed. Earned by playing.`}</small>
         </section>
       </div>
 
@@ -99,12 +98,6 @@ export function PassPage({ profile, refresh, open }: MenuProps) {
         <button className="claim-all display" disabled={!waiting.length} onClick={() => claim(waiting)}>
           <Icon name="gift" /> Claim all ({waiting.length})
         </button>
-        {!wallet.premium && (
-          <button className="gold upgrade display" disabled={!affordable} onClick={upgrade}>
-            <Icon name="crown" />
-            {!affordable ? `${PREMIUM.price.amount - wallet.gems} more gems for premium` : confirm ? 'Confirm upgrade' : 'Upgrade to premium'}
-          </button>
-        )}
       </div>
 
       <div className="ladder">
@@ -169,17 +162,6 @@ export function PassPage({ profile, refresh, open }: MenuProps) {
             </b>
           </span>
         </div>
-      </section>
-      <section className="pass-card finale">
-        <h3 className="display">
-          <Icon name="gift" /> Season reward
-        </h3>
-        <p className="display">
-          {prize.name}
-          <br />
-          Premium tier {PREMIUM_REWARDS.length}
-        </p>
-        <ItemArt item={prize} />
       </section>
       <button className="pass-card yard" onClick={() => open('play')}>
         <h3 className="display">Maps: Scrapyard &amp; Sunscorch</h3>

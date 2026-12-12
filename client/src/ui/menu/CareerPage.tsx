@@ -28,6 +28,7 @@ export function CareerPage({ settings, change, profile, open }: MenuProps) {
   const favourites = (LOADOUT_OPTIONS.flat() as WeaponId[])
     .map((id) => [id, combat.weaponKills[id] ?? 0] as const)
     .sort((a, b) => b[1] - a[1])
+    .filter(([, count]) => count > 0)
     .slice(0, 3);
   const achievements: [IconName, string, string, number, number][] = [
     ['target', 'Elimination streak', 'Get 10 eliminations in one life', combat.bestStreak, 10],
@@ -58,9 +59,9 @@ export function CareerPage({ settings, change, profile, open }: MenuProps) {
           ) : (
             <h2 className="display">{settings.name}</h2>
           )}
-          <p className="display">Level {level}</p>
+          <p className="display">Player level {level}</p>
           <small>
-            {xp} / {XP_PER_LEVEL} XP
+            {xp} / {XP_PER_LEVEL} XP to the next level
           </small>
           <Bar value={xp} max={XP_PER_LEVEL} />
         </div>
@@ -80,17 +81,19 @@ export function CareerPage({ settings, change, profile, open }: MenuProps) {
         ))}
       </div>
 
-      <Panel title="Favorite guns" className="favourites">
-        {favourites.map(([id, count]) => (
-          <div key={id}>
-            <Picture look={{ weapon: id }} />
-            <span>
-              <b className="display">{WEAPONS[id].name}</b>
-              <small>{kills ? `${Math.round((count / kills) * 100)}% of eliminations` : 'No eliminations yet'}</small>
-            </span>
-          </div>
-        ))}
-      </Panel>
+      {kills > 0 && (
+        <Panel title="Favorite guns" className="favourites">
+          {favourites.map(([id, count]) => (
+            <div key={id}>
+              <Picture look={{ weapon: id }} />
+              <span>
+                <b className="display">{WEAPONS[id].name}</b>
+                <small>{`${Math.round((count / kills) * 100)}% of eliminations`}</small>
+              </span>
+            </div>
+          ))}
+        </Panel>
+      )}
 
       <Panel title="Match history" className="history">
         {history.length === 0 && <p className="note">Finish a match and it will appear here.</p>}

@@ -58,9 +58,6 @@ export function PlayPage({ settings, change, open, loading, blocked, play, onlin
             </button>
           </div>
         </form>
-        <button className="panel room-button display" onClick={() => open('room')}>
-          <Icon name="settings" /> Custom vs bots
-        </button>
       </div>
 
       {MODES[settings.mode].teams && <TeamChoice settings={settings} change={change} />}

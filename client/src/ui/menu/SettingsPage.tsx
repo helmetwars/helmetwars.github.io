@@ -5,9 +5,8 @@ import { DEFAULT_BINDINGS } from '../../game/movement/input';
 import { VIEWS, VIEW_IDS } from '../../game/player/views';
 import { Icon, type IconName } from '../icons';
 import { Panel, Rail, Soon, Title, type MenuProps } from './common';
-import { RedeemBox } from './RedeemBox';
 
-type Section = 'controls' | 'audio' | 'graphics' | 'access' | 'account' | 'codes';
+type Section = 'controls' | 'audio' | 'graphics' | 'access' | 'account';
 
 export const CONTROLS: [string, string][] = [
   ['Move (runs forward)', 'W A S D'], ['Aim (hold)', 'Shift / right click'], ['Jump', 'Space'], ['Slide / hold breath', 'C / Ctrl'], ['Shoot', 'Left click / F'],
@@ -22,16 +21,6 @@ const QUALITY: Record<Quality, Partial<Settings>> = {
 };
 
 type Props = Pick<MenuProps, 'settings' | 'change'>;
-
-/** Redeem codes, in one place: a code is typed here, not only in the shop. */
-function Codes({ refresh }: { refresh(): void }) {
-  return (
-    <Panel icon="sparkle" title="Codes">
-      <p className="status">Type a redeem code to unlock an item. Each code works once per browser.</p>
-      <RedeemBox refresh={refresh} />
-    </Panel>
-  );
-}
 
 function Slider({ label, value, shown, min, max, step, set }: { label: string; value: number; shown: string; min: number; max: number; step: number; set(v: number): void }) {
   return (
@@ -71,7 +60,7 @@ const keyName = (code: string) => KEY_NAMES[code] ?? code.replace(/^Key/, '').re
 const keyList = (codes: string[]) => [...new Set(codes.map(keyName))].join(' or ');
 
 /** Keys you can press: each action can be rebound. Click an action, then press the new key. Esc cancels. */
-export function Controls({ settings, change }: Props) {
+export function Controls({ settings, change, resetKeys = true }: Props & { resetKeys?: boolean }) {
   const [listening, setListening] = useState<string | null>(null);
   const current = (action: string): string[] => settings.keys[action] ?? DEFAULT_BINDINGS[action as keyof typeof DEFAULT_BINDINGS] ?? [];
   useEffect(() => {
@@ -100,7 +89,7 @@ export function Controls({ settings, change }: Props) {
       <div className="key-extra">
         <span>Fixed</span>
         <span>Esc pause · T camera · M map · L day/evening</span>
-        <button className="flat" onClick={() => change({ keys: {} })}>Reset keys</button>
+        {resetKeys && <button className="flat" onClick={() => change({ keys: {} })}>Reset keys</button>}
       </div>
     </Panel>
   );
@@ -246,12 +235,12 @@ function Practice({ settings, change }: Props) {
   );
 }
 
-export function SettingsPage({ settings, change, refresh }: MenuProps) {
+export function SettingsPage({ settings, change }: MenuProps) {
   const [section, setSection] = useState<Section>('controls');
   const props = { settings, change };
   const options: [Section, string, IconName][] = [
     ['controls', 'Controls', 'gamepad'], ['audio', 'Audio', 'speaker'],
-    ['graphics', 'Graphics', 'monitor'], ['access', 'Accessibility', 'heart'], ['account', 'Account', 'person'], ['codes', 'Codes', 'sparkle'],
+    ['graphics', 'Graphics', 'monitor'], ['access', 'Accessibility', 'heart'], ['account', 'Account', 'person'],
   ];
   return (
     <>
@@ -261,14 +250,13 @@ export function SettingsPage({ settings, change, refresh }: MenuProps) {
         <Icon name="reset" /> Reset to default
       </button>
       <div className="prefs">
-        {section === 'controls' && <Controls {...props} />}
+        {section === 'controls' && <Controls {...props} resetKeys={false} />}
         {section === 'controls' && <Mouse {...props} />}
         {section === 'audio' && <Audio {...props} />}
         {section === 'access' && <MatchLength {...props} />}
         {section === 'graphics' && <Graphics {...props} />}
         {section === 'access' && <Accessibility {...props} />}
         {section === 'account' && <Account {...props} />}
-        {section === 'codes' && <Codes refresh={refresh} />}
         {section === 'controls' && <Practice {...props} />}
       </div>
     </>

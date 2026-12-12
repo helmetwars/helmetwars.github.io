@@ -322,7 +322,7 @@ button.gold:hover:enabled { filter: brightness(1.08); }
 .finale { left: 612px; width: 540px; }
 .finale p { margin-top: 24px; padding-left: 50px; font-size: 22px; font-weight: 500; line-height: 1.5; }
 .finale > img, .finale > .picture-wait { position: absolute; right: 26px; top: 4px; width: 160px; height: 160px; object-fit: contain; filter: drop-shadow(0 0 22px rgb(255 190 40 / 0.9)); }
-.yard { left: 1170px; right: 18px; background: linear-gradient(rgb(12 16 34 / 0.55), transparent 40%), url('/ui/scrapyard.jpg') center / cover; }
+.yard { left: 612px; right: 18px; background: linear-gradient(rgb(12 16 34 / 0.55), transparent 40%), url('/ui/scrapyard.jpg') center / cover; }
 .yard h3 { position: absolute; left: 18px; top: 10px; }
 
 /* Shop */
@@ -1536,3 +1536,8 @@ input[type='range'] { width: 100%; accent-color: var(--orange); }
 .mode:disabled { filter: grayscale(1) brightness(0.65); cursor: default; }
 .link:disabled { opacity: 0.45; text-decoration: none; cursor: default; }
 .wallet button { font-weight: 900; font-size: 18px; }
+
+.skin-for { font-size: 12px; font-weight: 700; opacity: 0.75; }
+.good .skin-for { font-size: 11px; }
+.worn-badge { display: inline-flex; align-items: center; gap: 8px; padding: 8px 20px; border-radius: 10px; border: 2px solid #7dec6e; color: #7dec6e; font-size: 20px; text-transform: uppercase; }
+.shelf-row .tile .slot { font: 800 10px system-ui, sans-serif; text-transform: uppercase; opacity: 0.8; }

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Icon } from '../icons';
 import { ItemArt, Picture, Rail, Title, describe, equip, equipped, owns, previewOf, sourceOf, unequip, type MenuProps } from './common';
 
-type Section = 'helmet' | 'weapon' | 'emotes' | 'tools' | 'effects';
+type Section = 'helmet' | 'skins' | 'weapon' | 'emotes' | 'tools' | 'effects';
 
 export function LockerPage(props: MenuProps) {
   const { settings, change, profile, open, preview } = props;
@@ -13,7 +13,7 @@ export function LockerPage(props: MenuProps) {
   useEffect(() => () => preview(null), [preview]);
 
   // With nothing picked, the details show what you have equipped in this section.
-  const worn = { helmet: `helmet:${settings.helmet}`, weapon: settings.weaponSkins[settings.loadout[0]!] || settings.wrap, emotes: settings.emote, tools: settings.tool, effects: settings.tracer }[section];
+  const worn = { helmet: `helmet:${settings.helmet}`, skins: settings.skins[settings.helmet] || `helmet:${settings.helmet}`, weapon: settings.weaponSkins[settings.loadout[0]!] || settings.wrap, emotes: settings.emote, tools: settings.tool, effects: settings.tracer }[section];
   const item = cosmetic(picked) ?? cosmetic(worn) ?? cosmetic(`helmet:${settings.helmet}`)!;
   const have = owns(profile.wallet, item.id);
   const look = (next: Cosmetic) => {
@@ -28,8 +28,10 @@ export function LockerPage(props: MenuProps) {
 
   const shelf =
     section === 'helmet'
-      ? [...COSMETICS.filter((c) => c.type === 'helmet'), ...COSMETICS.filter((c) => c.type === 'skin' && c.helmet === settings.helmet)]
-      : section === 'weapon'
+      ? COSMETICS.filter((c) => c.type === 'helmet')
+      : section === 'skins'
+        ? COSMETICS.filter((c) => c.type === 'skin' && c.helmet === settings.helmet)
+        : section === 'weapon'
         ? COSMETICS.filter((c) => c.type === 'wrap' || c.type === 'weapon')
         : section === 'emotes'
           ? COSMETICS.filter((c) => c.type === 'emote')
@@ -48,17 +50,23 @@ export function LockerPage(props: MenuProps) {
           setPicked('');
           preview(null);
         }}
-        options={[['helmet', 'Helmet', 'helmet'], ['weapon', 'Weapon', 'gun'], ['emotes', 'Emotes', 'sparkle'], ['tools', 'Tools', 'pickaxe'], ['effects', 'Effects', 'flag']]}
+        options={[['helmet', 'Helmet', 'helmet'], ['skins', 'Skins', 'star'], ['weapon', 'Weapon', 'gun'], ['emotes', 'Emotes', 'sparkle'], ['tools', 'Tools', 'pickaxe'], ['effects', 'Effects', 'flag']]}
       />
 
       <aside className="detail">
         <h2 className="display">{item.name}</h2>
+            {item.type === 'skin' && <p className="skin-for">for {HELMETS[item.helmet!].name}</p>}
             <span className={`rarity ${item.rarity}`}>{item.rarity}</span>
             <p>
               {describe(item)}
               {item.type === 'helmet' && ` Ability on X: ${ABILITIES[HELMETS[item.helmet!].ability].name}. ${ABILITIES[HELMETS[item.helmet!].ability].note}`}
             </p>
-            {have ? (
+            {item.id === 'helmet:striker' && equipped(settings, item) ? (
+              // The default helmet has nothing to fall back to, so there is no Unequip.
+              <span className="worn-badge display">
+                <Icon name="check" /> Equipped
+              </span>
+            ) : have ? (
               <button className="secondary display" onClick={() => change(equipped(settings, item) ? unequip(settings, item) : equip(settings, item))}>
                 {equipped(settings, item) ? (
                   <>
@@ -76,11 +84,17 @@ export function LockerPage(props: MenuProps) {
       </aside>
 
       <section className="shelf-row">
-        <h3 className="display">{{ helmet: 'Helmets', weapon: 'Wraps and skins', emotes: 'Emotes (B in a match)', tools: 'Tools (V in a match)', effects: 'Trails and effects' }[section]}</h3>
+        <h3 className="display">{{ helmet: 'Helmets', skins: `Skins for ${HELMETS[settings.helmet].name}`, weapon: 'Wraps and skins', emotes: 'Emotes (B in a match)', tools: 'Tools (V in a match)', effects: 'Trails and effects' }[section]}</h3>
         <div>
           {section === 'weapon' && (
             <button className="tile" aria-pressed={!settings.wrap && !Object.values(settings.weaponSkins).some(Boolean)} onClick={original}>
               <Picture look={{ weapon: settings.loadout[0] }} />
+              <small>Original</small>
+            </button>
+          )}
+          {section === 'skins' && (
+            <button className="tile" aria-pressed={!settings.skins[settings.helmet]} onClick={original}>
+              <Picture look={{ helmet: settings.helmet }} />
               <small>Original</small>
             </button>
           )}
@@ -96,7 +110,7 @@ export function LockerPage(props: MenuProps) {
             >
               <ItemArt item={next} />
               {!owns(profile.wallet, next.id) && <Icon name="lock" />}
-              <small>{next.name}</small>
+              {next.type !== 'emote' && <small>{next.name}</small>}
             </button>
           ))}
         </div>
@@ -115,6 +129,7 @@ export function LockerPage(props: MenuProps) {
               title={`${WEAPONS[id].name}: ${killLabel(WEAPONS[id])} to eliminate, key ${slot + 1}`}
               onClick={() => change({ loadout: settings.loadout.map((now, i) => (i === slot ? id : now)) })}
             >
+              <em className="slot">{slot === 0 ? 'Main' : 'Sidearm'}</em>
               <Picture look={{ weapon: id, paint }} />
               <b className="display">{WEAPONS[id].name}</b>
               <small>{killLabel(WEAPONS[id])}</small>
