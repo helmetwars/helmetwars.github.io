@@ -14,6 +14,12 @@ const root = fileURLToPath(new URL('../../', import.meta.url));
 const page = join(root, 'client/_thumbs.html');
 const out = join(root, 'client/public/thumbs');
 
+// Without the dev server Chrome would wait in silence until the time limit.
+await fetch(DEV).catch(() => {
+  console.error(`Nothing is answering at ${DEV}. Run \`npm run dev\` in another terminal, then \`npm run thumbs\` again.`);
+  process.exit(1);
+});
+
 writeFileSync(
   page,
   `<!doctype html><html><body><script type="module">
