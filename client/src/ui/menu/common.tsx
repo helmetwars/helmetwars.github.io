@@ -114,7 +114,7 @@ const KINDS: Record<Cosmetic['type'], string> = {
 export const describe = (item: Cosmetic) => DESCRIPTIONS[item.id] ?? `${KINDS[item.type]} Looks only: it never changes combat.`;
 
 export const Bar = ({ value, max }: { value: number; max: number }) => (
-  <span className="bar">
+  <span className="bar" role="meter" aria-label="Progress" aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.min(value, max)}>
     <i style={{ width: `${Math.min(100, (value / max) * 100)}%` }} />
   </span>
 );
@@ -159,7 +159,7 @@ export function Rail<T extends string>({ options, value, pick }: { options: [T, 
   );
 }
 
-export const Currency = ({ kind }: { kind: 'coins' | 'gems' }) => (kind === 'coins' ? <Coin /> : <Icon name="gem" />);
+export const Currency = ({ kind }: { kind: 'coins' | 'gems' }) => (kind === 'coins' ? <Coin /> : <Icon name="gem" label="gems" />);
 
 /** An item's picture; an emote is shown as the helmet doing it. */
 export function ItemArt({ item }: { item: Cosmetic }) {

@@ -55,12 +55,17 @@ const PATHS = {
 
 export type IconName = keyof typeof PATHS;
 
-export function Icon({ name }: { name: IconName }) {
+/** Decoration unless it has a `label`, which a screen reader then says. */
+export function Icon({ name, label }: { name: IconName; label?: string }) {
   return (
-    <svg className={`icon ${name}`} viewBox="0 0 24 24" aria-hidden="true">
+    <svg className={`icon ${name}`} viewBox="0 0 24 24" {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}>
       <path d={PATHS[name]} fillRule="evenodd" />
     </svg>
   );
 }
 
-export const Coin = () => <span className="coin" aria-label="coins">$</span>;
+export const Coin = () => (
+  <span className="coin" role="img" aria-label="coins">
+    $
+  </span>
+);

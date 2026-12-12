@@ -99,7 +99,7 @@ export function ShopPage({ settings, change, profile, refresh }: MenuProps) {
         refresh();
       }}
     >
-      <span className="heap">
+      <span className="heap" aria-hidden="true">
         <Currency kind="coins" />
         <Currency kind="gems" />
       </span>
@@ -113,9 +113,10 @@ export function ShopPage({ settings, change, profile, refresh }: MenuProps) {
       className={`good exchange ${offer.get.currency}`}
       disabled={!canAfford(wallet, offer.pay)}
       title={`Swap ${offer.pay.amount.toLocaleString('en')} ${offer.pay.currency} for ${offer.get.amount.toLocaleString('en')} ${offer.get.currency}`}
+      aria-label={`Swap ${offer.pay.amount.toLocaleString('en')} ${offer.pay.currency} for ${offer.get.amount.toLocaleString('en')} ${offer.get.currency}`}
       onClick={() => setAsking(offer.id)}
     >
-      <span className="heap">
+      <span className="heap" aria-hidden="true">
         <Currency kind={offer.get.currency} />
         <Currency kind={offer.get.currency} />
         <Currency kind={offer.get.currency} />

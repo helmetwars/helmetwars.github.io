@@ -67,7 +67,7 @@ export function ArmoryPage({ settings, change }: MenuProps) {
                 {ratings(weapon).map(([name, value]) => (
                   <div key={name}>
                     <dt>{name}</dt>
-                    <dd>
+                    <dd role="meter" aria-label={name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(1, value) * 100)}>
                       <i style={{ width: `${Math.round(Math.min(1, value) * 100)}%` }} />
                     </dd>
                   </div>
