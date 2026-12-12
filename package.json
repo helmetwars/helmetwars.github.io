@@ -11,6 +11,7 @@
   "scripts": {
     "dev": "npm run dev -w client",
     "versions": "node tools/changelog.mjs",
+    "thumbs": "node tools/asset-processing/render-thumbs.mjs",
     "build": "npm run typecheck && npm run build -w client && npm run build -w server",
     "preview": "npm run preview -w client",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p client/tsconfig.json --noEmit && tsc -p server/tsconfig.json --noEmit",

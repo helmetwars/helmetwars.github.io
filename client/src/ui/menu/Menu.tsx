@@ -103,7 +103,12 @@ export function Menu(props: MenuProps & { tab: Tab; place(place: HeroPlace | nul
         </button>
       </nav>
 
-      {hero && <Turntable place={hero} drag={props.drag} />}
+      {hero && !props.blocked && <Turntable place={hero} drag={props.drag} />}
+      {hero && props.blocked && (
+        <div className="hero2d" style={{ left: `${hero.x * 100}%`, top: `${hero.y * 100}%` }}>
+          <Picture look={{ helmet: settings.helmet, paint: cosmetic(settings.skins[settings.helmet] ?? '')?.paint }} />
+        </div>
+      )}
       <div key={tab} className={`screen ${tab}`}>
         {tab === 'home' && <HomePage {...props} />}
         {tab === 'play' && <PlayPage {...props} />}

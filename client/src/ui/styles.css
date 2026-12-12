@@ -1516,3 +1516,8 @@ input[type='range'] { width: 100%; accent-color: var(--orange); }
 .closer .panel.no3d-card ul { margin: 0; padding-left: 20px; text-align: left; display: grid; gap: 6px; }
 .closer .panel.no3d-card > div { display: flex; gap: 12px; width: 100%; }
 .teams.one { grid-template-columns: minmax(0, 620px); justify-content: center; }
+
+/* Your helmet as a flat picture, where the 3D one would float. */
+.hero2d { position: absolute; translate: -50% -50%; width: 26%; pointer-events: none; }
+.hero2d img { width: 100%; height: auto; display: block; }
+.stage.compact .hero2d { position: static; translate: none; width: 220px; align-self: center; }
