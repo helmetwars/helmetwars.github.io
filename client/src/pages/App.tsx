@@ -367,7 +367,7 @@ export function App() {
   return (
     <main className={TOUCH ? 'touch' : undefined}>
       <canvas ref={canvas} />
-      <Fps />
+      {settings.showFps && <Fps name={settings.name} />}
       {problem && phase !== 'playing' && (
         <p className="problem" role="alert">
           {problem}

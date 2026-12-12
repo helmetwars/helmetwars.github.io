@@ -13,14 +13,6 @@ export interface AbilityConfig {
   cooldown: number;
 }
 
-export const ABILITIES: Record<AbilityId, AbilityConfig> = {
-  dash: { id: 'dash', name: 'Dash', note: 'Burst forward the way you are moving.', cooldown: 8 },
-  shield: { id: 'shield', name: 'Shield', note: 'A shield that soaks up 50 damage for 10 s.', cooldown: 20 },
-  cloak: { id: 'cloak', name: 'Cloak', note: 'Nearly invisible for 5 s. Attacking ends it.', cooldown: 16 },
-  shock: { id: 'shock', name: 'Shock', note: 'Slows enemies within 9 m for 4 s.', cooldown: 14 },
-  boost: { id: 'boost', name: 'Boost', note: 'Launch high into the air.', cooldown: 10 },
-};
-
 export const ABILITY_RULES = {
   dashSpeed: 19,
   dashLift: 3.5,
@@ -38,3 +30,11 @@ export const ABILITY_RULES = {
   /** Share of normal speed while shocked: nearly frozen. */
   shockSlow: 0.2,
 } as const;
+
+export const ABILITIES: Record<AbilityId, AbilityConfig> = {
+  dash: { id: 'dash', name: 'Dash', note: 'Burst forward the way you are moving.', cooldown: 8 },
+  shield: { id: 'shield', name: 'Shield', note: 'A shield that soaks up 50 damage for 10 s.', cooldown: 20 },
+  cloak: { id: 'cloak', name: 'Cloak', note: 'Nearly invisible for 5 s. Attacking ends it.', cooldown: 16 },
+  shock: { id: 'shock', name: 'Shock', note: `Hits enemies within ${ABILITY_RULES.shockRadius} m for ${ABILITY_RULES.shockDamage} damage and nearly stops them for ${ABILITY_RULES.shockSeconds} s.`, cooldown: 14 },
+  boost: { id: 'boost', name: 'Boost', note: 'Launch high into the air.', cooldown: 10 },
+};

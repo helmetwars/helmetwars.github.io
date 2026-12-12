@@ -1,4 +1,4 @@
-import { GRENADES, LOADOUT_OPTIONS, WEAPONS, cosmetic, hitsToKill, type GrenadeKind, type WeaponConfig, type WeaponId } from '@helmet-wars/shared';
+import { GRENADES, LOADOUT_OPTIONS, WEAPONS, cosmetic, killLabel, shotDamage, type GrenadeKind, type WeaponConfig, type WeaponId } from '@helmet-wars/shared';
 import { useState } from 'react';
 import { Icon } from '../icons';
 import { Picture, type MenuProps } from './common';
@@ -14,7 +14,7 @@ const degrees = (radians: number) => (radians * 180) / Math.PI;
 /** Bars from 0 to 1, worked out from the numbers the game really uses, so they cannot drift apart. */
 function ratings(w: WeaponConfig): [string, number][] {
   return [
-    ['Damage', Math.sqrt((w.damage * w.pellets) / WEAPONS.longshot.damage)],
+    ['Damage', Math.sqrt(shotDamage(w) / WEAPONS.longshot.damage)],
     ['Fire Rate', Math.sqrt(WEAPONS.zipper.fireInterval / w.fireInterval)],
     ['Range', Math.sqrt(w.falloffStart / WEAPONS.longshot.falloffStart)],
     ['Control', 1 / (1 + 0.5 * degrees(w.recoilPitch + w.recoilYaw) + 0.15 * degrees(w.movementSpread))],
@@ -49,7 +49,7 @@ export function ArmoryPage({ settings, change }: MenuProps) {
               key={id}
               className={sidearm ? 'arm sidearm' : 'arm'}
               aria-pressed={chosen}
-              title={`${weapon.category === 'rpg' ? 'One rocket blast' : `${hitsToKill(weapon)} hits to eliminate`} · ${weapon.magazine} rounds · click to equip on key ${slot + 1}`}
+              title={`${killLabel(weapon)} to eliminate · ${weapon.magazine} rounds · click to equip on key ${slot + 1}`}
               onClick={() => change({ loadout: settings.loadout.map((now, i) => (i === slot ? id : now)) })}
             >
               {chosen && (

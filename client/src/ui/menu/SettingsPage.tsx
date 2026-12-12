@@ -61,7 +61,14 @@ const BINDABLE: [string, string][] = [
 ];
 
 /** Pretty name for a key code, e.g. KeyW → W, Space → Space. */
-const keyName = (code: string) => code.replace(/^Key/, '').replace(/^Digit/, '').replace(/^Mouse(\d)/, 'Mouse $1');
+const KEY_NAMES: Record<string, string> = {
+  ShiftLeft: 'Shift', ShiftRight: 'Shift', ControlLeft: 'Ctrl', ControlRight: 'Ctrl', AltLeft: 'Alt', AltRight: 'Alt',
+  Mouse0: 'Left click', Mouse1: 'Middle click', Mouse2: 'Right click',
+  ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→',
+};
+const keyName = (code: string) => KEY_NAMES[code] ?? code.replace(/^Key/, '').replace(/^Digit/, '').replace(/^Mouse(\d)/, 'Mouse $1');
+/** "Ctrl or C"; the two Shift keys count once. */
+const keyList = (codes: string[]) => [...new Set(codes.map(keyName))].join(' or ');
 
 /** Keys you can press: each action can be rebound. Click an action, then press the new key. Esc cancels. */
 export function Controls({ settings, change }: Props) {
@@ -85,14 +92,14 @@ export function Controls({ settings, change }: Props) {
           <div key={action} className="key-row">
             <span>{label}</span>
             <button className={listening === action ? 'key-cap listening display' : 'key-cap display'} onClick={() => setListening(action)}>
-              {listening === action ? 'Press a key…' : current(action).map(keyName).join(' / ')}
+              {listening === action ? 'Press a key…' : keyList(current(action))}
             </button>
           </div>
         ))}
       </div>
       <div className="key-extra">
         <span>Fixed</span>
-        <span>W A S D move · 1 2 3 weapons · Esc pause · T camera · M map · L day/evening</span>
+        <span>Esc pause · T camera · M map · L day/evening</span>
         <button className="flat" onClick={() => change({ keys: {} })}>Reset keys</button>
       </div>
     </Panel>
@@ -157,6 +164,7 @@ export function Graphics({ settings, change }: Props) {
       </div>
       <Slider label="Brightness" value={settings.brightness} shown={`${Math.round(settings.brightness * 100)}%`} min={0.6} max={1.3} step={0.05} set={(brightness) => change({ brightness })} />
       <Toggle label="Fullscreen" on={!!document.fullscreenElement} set={(on) => void (on ? document.documentElement.requestFullscreen() : document.exitFullscreen()).catch(() => {})} />
+      <Toggle label="FPS bar" on={settings.showFps} set={(showFps) => change({ showFps })} />
       <Toggle label="Shadows" on={settings.shadows} set={(shadows) => change({ shadows })} />
       <Toggle label="Lamp glow" on={settings.glow} set={(glow) => change({ glow })} />
       <Toggle label="Soft shading (slower)" on={settings.extraShading} set={(extraShading) => change({ extraShading })} />

@@ -1,4 +1,4 @@
-import { ABILITIES, COSMETICS, HELMETS, LOADOUT_OPTIONS, WEAPONS, cosmetic, hitsToKill, type Cosmetic, type WeaponId } from '@helmet-wars/shared';
+import { ABILITIES, COSMETICS, HELMETS, LOADOUT_OPTIONS, WEAPONS, cosmetic, killLabel, type Cosmetic, type WeaponId } from '@helmet-wars/shared';
 import { useEffect, useState } from 'react';
 import { Icon } from '../icons';
 import { ItemArt, Picture, Rail, Title, describe, equip, equipped, owns, previewOf, sourceOf, unequip, type MenuProps } from './common';
@@ -112,12 +112,12 @@ export function LockerPage(props: MenuProps) {
               key={id}
               className="tile gun"
               aria-pressed={settings.loadout[slot] === id}
-              title={`${WEAPONS[id].name}: ${WEAPONS[id].category === 'rpg' ? 'one rocket blast' : `${hitsToKill(WEAPONS[id])} hits to eliminate`}, key ${slot + 1}`}
+              title={`${WEAPONS[id].name}: ${killLabel(WEAPONS[id])} to eliminate, key ${slot + 1}`}
               onClick={() => change({ loadout: settings.loadout.map((now, i) => (i === slot ? id : now)) })}
             >
               <Picture look={{ weapon: id, paint }} />
               <b className="display">{WEAPONS[id].name}</b>
-              <small>{hitsToKill(WEAPONS[id])} hits</small>
+              <small>{killLabel(WEAPONS[id])}</small>
             </button>
           )))}
         </div>

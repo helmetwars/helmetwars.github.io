@@ -1,4 +1,4 @@
-import { ABILITIES, COSMETICS, HELMETS, LOADOUT_OPTIONS, LOCKS, MAPS, WEAPONS, cosmetic, hitsToKill, type WeaponId } from '@helmet-wars/shared';
+import { ABILITIES, COSMETICS, HELMETS, LOADOUT_OPTIONS, LOCKS, MAPS, WEAPONS, cosmetic, killLabel, type WeaponId } from '@helmet-wars/shared';
 import { useEffect, useState } from 'react';
 import { REDEPLOY_DELAY, type Downed } from '../game/core/Game';
 import { loadProfile } from '../game/core/progress';
@@ -147,7 +147,7 @@ export function Redeploy({ down, settings, change, deploy, leave, switchTeam, wa
                   <em>{i + 1}</em>
                   <Picture look={{ weapon: id, paint }} />
                   <b className="display">{WEAPONS[id].name}</b>
-                  <small>{hitsToKill(WEAPONS[id])} hits</small>
+                  <small>{killLabel(WEAPONS[id])}</small>
                   {settings.loadout[0] === id && <Icon name="check" />}
                 </button>
               ))}

@@ -1,3 +1,5 @@
+import type { ProjectileKind } from '../types';
+import { PROJECTILES } from './projectiles';
 import type { WeaponId } from '../types';
 import { FREE_FOR_ALL } from './match';
 
@@ -214,7 +216,26 @@ export const WEAPONS: Record<WeaponId, WeaponConfig> = {
 };
 
 /** Body hits at close range needed to eliminate a full-health player (every pellet landing). */
-export const hitsToKill = (w: WeaponConfig, health = FREE_FOR_ALL.maxHealth) => Math.ceil(health / (w.damage * w.pellets));
+export const hitsToKill = (w: WeaponConfig, health = FREE_FOR_ALL.maxHealth) =>
+  // Launchers have no bullet damage, so there is no number of hits: 0 rather than Infinity.
+  w.damage > 0 ? Math.ceil(health / (w.damage * w.pellets)) : 0;
+
+/** A gun's hits to eliminate, in words. A launcher counts blasts, or says its bomblets do the work. */
+export function killLabel(w: WeaponConfig, health = FREE_FOR_ALL.maxHealth): string {
+  if (w.category !== 'rpg') return `${hitsToKill(w, health)} hits`;
+  const blast = PROJECTILES[w.id as ProjectileKind]?.damage ?? 0;
+  if (blast <= 0) return 'Bomblets';
+  const blasts = Math.ceil(health / blast);
+  return blasts === 1 ? '1 blast' : `${blasts} blasts`;
+}
+
+/** The damage one shot does at best: bullets for a gun, the blast (or all its bomblets) for a launcher. */
+export function shotDamage(w: WeaponConfig): number {
+  if (w.category !== 'rpg') return w.damage * w.pellets;
+  const shot = PROJECTILES[w.id as ProjectileKind];
+  if (!shot) return 0;
+  return shot.split ? shot.split * PROJECTILES.bomblet.damage : shot.damage;
+}
 
 /**
  * Key 1 holds your primary and key 2 your sidearm, both chosen before you deploy.
