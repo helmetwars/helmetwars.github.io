@@ -2,7 +2,7 @@ import { isNameAllowed } from '@helmet-wars/shared';
 import { VIEW_IDS, type ViewId } from '../player/views';
 import { TOUCH } from './touch';
 import { LOW_PRESET, isLowEnd } from './perf';
-import { DIFFICULTIES, HEALTH_MODES, MODES, HELMET_IDS, LOADOUT, cleanLoadout, isMapId, type MapId, type DifficultyId, type HealthMode, type ModeId, type HelmetId, type MovementOverrides, type WeaponId } from '@helmet-wars/shared';
+import { DIFFICULTIES, HEALTH_MODES, MODES, HELMET_IDS, LOADOUT, cleanLoadout, isMapId, isSwapAbility, type AbilityId, type MapId, type DifficultyId, type HealthMode, type ModeId, type HelmetId, type MovementOverrides, type WeaponId } from '@helmet-wars/shared';
 
 export type Quality = 'low' | 'medium' | 'high';
 
@@ -11,6 +11,8 @@ export interface Settings {
   sensitivity: number;
   fov: number;
   helmet: HelmetId;
+  /** A Season 2 ability used instead of the helmet's own; empty for its own. */
+  ability: AbilityId | '';
   /** The side you like in team modes. */
   team: 'auto' | 'blue' | 'red';
   /** Last chosen match setup. */
@@ -28,6 +30,8 @@ export interface Settings {
   reduceMotion: boolean;
   /** The small bar with frames per second, ping and your name. */
   showFps: boolean;
+  /** Size of the in-match screen, 0.8 to 1.2. */
+  hudScale: number;
   /** How long an offline match runs: 1, 3, 5, 10 or 15 minutes. */
   matchMinutes: number;
   /** Take a dropped helmet by walking over it (on), or only by pressing interact over it (off). */
@@ -70,7 +74,7 @@ export interface Settings {
   movement: MovementOverrides;
 }
 
-export const DEFAULT_SETTINGS: Settings = { keys: {}, autoPickHelmets: true, helmetDrops: true, matchMinutes: 5, replays: true, emoteButton: true, sensitivity: 2.2, fov: 90, helmet: 'striker', mode: 'ffa', map: 'scrapyard', difficulty: 'normal', bots: 5, adsSensitivity: 1, quality: 'high', cameraShake: true, view: 'first', reduceMotion: false, showFps: false, loadout: [...LOADOUT], name: 'Player', skins: {}, wrap: '', weaponSkins: {}, emote: 'emote:nod', team: 'auto', tool: 'tool:wrench', tracer: 'tracer:default', finisher: 'finisher:default', health: 'recover', volume: { master: 0.8, music: 0.35, effects: 0.8 }, brightness: 1, shadows: true, glow: false, extraShading: false, dusk: false, movement: {} };
+export const DEFAULT_SETTINGS: Settings = { keys: {}, autoPickHelmets: true, helmetDrops: true, matchMinutes: 5, replays: true, emoteButton: true, sensitivity: 2.2, fov: 90, helmet: 'striker', ability: '', mode: 'ffa', map: 'scrapyard', difficulty: 'normal', bots: 5, adsSensitivity: 1, quality: 'high', cameraShake: true, view: 'first', reduceMotion: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches, showFps: false, hudScale: 1, loadout: [...LOADOUT], name: 'Player', skins: {}, wrap: '', weaponSkins: {}, emote: 'emote:nod', team: 'auto', tool: 'tool:wrench', tracer: 'tracer:default', finisher: 'finisher:default', health: 'recover', volume: { master: 0.8, music: 0.35, effects: 0.8 }, brightness: 1, shadows: true, glow: false, extraShading: false, dusk: false, movement: {} };
 
 const KEY = 'helmet-wars.settings';
 const LOW_END_KEY = 'helmet-wars.low-end-checked';
@@ -90,6 +94,7 @@ export function loadSettings(): Settings {
     }
     if (!HELMET_IDS.includes(saved.helmet)) saved.helmet = DEFAULT_SETTINGS.helmet;
     saved.loadout = cleanLoadout(saved.loadout);
+    if (!isSwapAbility(saved.ability)) saved.ability = '';
     if (!Object.hasOwn(MODES, saved.mode)) saved.mode = DEFAULT_SETTINGS.mode;
     if (!VIEW_IDS.includes(saved.view)) saved.view = DEFAULT_SETTINGS.view;
     if (!isMapId(saved.map)) saved.map = DEFAULT_SETTINGS.map;

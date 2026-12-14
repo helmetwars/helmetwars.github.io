@@ -312,6 +312,32 @@ const CATALOGUE: readonly Cosmetic[] = [
   weaponSkin('thumper-toxic', 'Toxic Thumper', 'thumper', 'epic', '#7de81a', '#1c2a10', coins(1500), '#101808'),
   weaponSkin('buzz-lava', 'Molten Buzzsaw', 'buzzsaw', 'legendary', '#ff4a0f', '#ffd23f', gems(600), '#2a0c04'),
   weaponSkin('cannon-royal', 'Royal Cannon', 'cannon', 'epic', '#7a3cff', '#ffd84a', gems(320), '#1c0c40'),
+
+  // Season 2, "Cold Front". None is sold: they come from its battle pass.
+  skin('polar-ops', 'Polar Ops', 'striker', 'rare', striker('#e9f0f7', '#22314a', '#7fc4ff', '#22314a', '#35d2ff', '#d4f6ff')),
+  skin('night-shift', 'Night Shift', 'striker', 'epic', striker('#101522', '#35f0c8', '#8a5cff', '#1c2336', '#35f0c8', '#dcfff6')),
+  skin('northern-lights', 'Northern Lights', 'striker', 'mythic', striker('#0d2b3a', '#3dffa8', '#b06bff', '#081824', '#8affd0', '#ffffff')),
+  skin('snow-plow', 'Snow Plow', 'titan', 'rare', { HW_TitanGrey: '#f0a11e', HW_PaintCharcoal: '#232a38', HW_EyeCyan: '#e8f8ff' }),
+  skin('black-ice-titan', 'Black Ice Plate', 'titan', 'epic', { HW_TitanGrey: '#1d2c44', HW_PaintCharcoal: '#7fd4ff', HW_EyeCyan: '#dff6ff' }),
+  skin('aurora-hood', 'Aurora Hood', 'phantom', 'epic', { HW_PaintPurple: '#0f6b5c', HW_EyePurple: '#c98aff' }),
+  skin('storm-volt', 'Whiteout', 'volt', 'rare', { HW_PaintBlue: '#dbe8f5', HW_PaintSky: '#3f86e8', HW_EyeCyan: '#35d2ff' }),
+  skin('rescue-jet', 'Mountain Rescue', 'jet', 'epic', { HW_PaintOffWhite: '#d8262c', HW_PaintRed: '#ffffff', HW_PaintCharcoal: '#2a0d10' }),
+  skin('glacier-knight', 'Glacier Knight', 'knight', 'legendary', { HW_PaintSteel: '#a8dcf5', HW_PaintOffWhite: '#1f5a86', HW_PaintRed: '#1f5a86', HW_EyeAmber: '#e8fbff' }),
+  skin('comet-astro', 'Comet', 'astro', 'legendary', { HW_PaintOffWhite: '#152043', HW_Gold: '#8fe4ff', HW_PaintOrange: '#ffffff', HW_PaintSky: '#35d2ff', HW_EyeCyan: '#e8fbff' }),
+  wrap('permafrost', 'Permafrost', 'rare', '#5a9fd4', '#eef8ff', '#173452', '#bff0ff'),
+  wrap('cocoa', 'Cocoa', 'common', '#6b4230', '#f2dfc4', '#2c1a12', '#ffb35a'),
+  wrap('candy-cane', 'Candy Cane', 'epic', '#d8262c', '#ffffff', '#1f6b44', '#8affb0'),
+  wrap('northern', 'Sky Ribbon', 'legendary', '#10384a', '#3dffa8', '#0a1420', '#b06bff'),
+  weaponSkin('ar-glacier', 'Glacier Ripper', 'ripper', 'epic', '#9fdcff', '#ffffff', undefined, '#17365a'),
+  weaponSkin('zip-aurora', 'Aurora Zipper', 'zipper', 'epic', '#1f9a7c', '#b06bff', undefined, '#0c1c2c'),
+  weaponSkin('long-snowfall', 'Snowfall Longshot', 'longshot', 'legendary', '#f2f8ff', '#7fc4ff', undefined, '#2a3a54'),
+  weaponSkin('sting-icicle', 'Icicle Stinger', 'stinger', 'rare', '#7fd4ff', '#eafaff', undefined, '#1c3048'),
+  tool('frost-hammer', 'Frost Hammer', 'hammer', 'epic', undefined, metal('#bfeaff', '#1c3048', '#5fd8ff')),
+  tool('candy-crowbar', 'Candy Crowbar', 'crowbar', 'rare', undefined, metal('#ffffff', '#d8262c', '#d8262c')),
+  tracer('frostfire', 'Frostfire', 'epic', '#35b8ff', '#ffd9b0'),
+  tracer('ribbon', 'Ribbon', 'legendary', '#3dffa8', '#d8b4ff'),
+  finisher('snowburst', 'Snowburst', 'epic', '#ffffff', '#9fdcff'),
+  finisher('skyfall', 'Sky Show', 'legendary', '#3dffa8', '#b06bff'),
 ];
 
 /** Everything on sale takes its rarity from its price, so the ladder stays consistent. */
@@ -326,8 +352,7 @@ const g = (amount: number): Reward => ({ kind: 'gems', amount });
 const x = (amount: number): Reward => ({ kind: 'xp', amount });
 const item = (id: string): Reward => ({ kind: 'item', id });
 
-/** Free battle pass: the reward for reaching each level, from level 1. */
-export const PASS_REWARDS: readonly Reward[] = [
+const SEASON_1_FREE: readonly Reward[] = [
   c(100), item('skin:rust-bucket'), c(100), item('wrap:spray-blue'), x(250),
   c(150), item('emote:spin'), c(150), g(25), item('wrap:urban'),
   c(200), item('helmet:cat'), c(200), g(25), item('skin:lime-charge'),
@@ -335,8 +360,7 @@ export const PASS_REWARDS: readonly Reward[] = [
   c(300), item('wrap:blue-camo'), c(300), item('wrap:ember'), item('skin:blue-squad'),
 ];
 
-/** The premium track, for those who have unlocked it with gems. */
-export const PREMIUM_REWARDS: readonly Reward[] = [
+const SEASON_1_PREMIUM: readonly Reward[] = [
   item('helmet:knight'), item('weapon:mp5-gold'), g(50), item('skin:crimson-hood'), item('emote:flip'),
   c(250), item('weapon:famas-tide'), g(50), item('wrap:red-camo'), item('skin:night-medic'),
   c(500), x(750), item('weapon:ump-violet'), c(500), item('skin:black-knight'),
@@ -344,16 +368,50 @@ export const PREMIUM_REWARDS: readonly Reward[] = [
   item('wrap:camo'), item('skin:void-walker'), c(750), item('emote:dance'), item('skin:gold-champion'),
 ];
 
-/** Unlocked once with gems, which are only ever earned by playing. Looks and levelling speed only. */
+const SEASON_2_FREE: readonly Reward[] = [
+  c(100), item('skin:polar-ops'), c(100), item('wrap:cocoa'), x(250),
+  c(150), item('tracer:frostfire'), c(150), g(25), item('skin:snow-plow'),
+  c(200), item('tool:candy-crowbar'), c(200), g(25), item('skin:storm-volt'),
+  c(250), item('weapon:sting-icicle'), c(250), item('wrap:permafrost'), g(50),
+  c(300), item('finisher:snowburst'), c(300), item('wrap:candy-cane'), item('skin:aurora-hood'),
+];
+
+const SEASON_2_PREMIUM: readonly Reward[] = [
+  item('skin:black-ice-titan'), c(200), g(50), item('weapon:zip-aurora'), item('tool:frost-hammer'),
+  c(250), item('skin:rescue-jet'), g(50), item('wrap:northern'), x(750),
+  c(500), item('skin:glacier-knight'), g(50), c(500), item('tracer:ribbon'),
+  c(500), item('weapon:long-snowfall'), g(75), c(750), item('skin:comet-astro'),
+  c(750), item('finisher:skyfall'), c(750), g(150), item('skin:northern-lights'),
+];
+
+export interface Season {
+  number: number;
+  name: string;
+  /** The reward for reaching each tier, from tier 1. Tiers are counted from the season's start. */
+  free: readonly Reward[];
+  /** The premium track, for those who have unlocked it with gems. */
+  premium: readonly Reward[];
+  /** Given the moment the premium track is unlocked. */
+  instant: readonly string[];
+}
+
+/** Every season there has been, oldest first. The last is the one running now. */
+export const SEASONS: readonly Season[] = [
+  { number: 1, name: 'Scrapyard Ops', free: SEASON_1_FREE, premium: SEASON_1_PREMIUM, instant: ['skin:gold-guard', 'weapon:ar-sunset', 'emote:cheer'] },
+  { number: 2, name: 'Cold Front', free: SEASON_2_FREE, premium: SEASON_2_PREMIUM, instant: ['skin:night-shift', 'weapon:ar-glacier', 'emote:float'] },
+];
+
+export const SEASON = SEASONS[SEASONS.length - 1]!;
+export const PASS_REWARDS = SEASON.free;
+export const PREMIUM_REWARDS = SEASON.premium;
+
+/** Unlocked once each season with gems, which are only ever earned by playing. Looks and levelling speed only. */
 export const PREMIUM = {
   price: { currency: 'gems', amount: 750 } as Price,
   /** Extra share of XP from playing. */
   xpBonus: 0.5,
-  /** Given the moment it is unlocked. */
-  instant: ['skin:gold-guard', 'weapon:ar-sunset', 'emote:cheer'],
-} as const;
-
-export const SEASON = { number: 1, name: 'Scrapyard Ops' } as const;
+  instant: SEASON.instant,
+};
 
 export const XP_PER_LEVEL = 500;
 

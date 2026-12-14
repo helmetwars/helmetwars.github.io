@@ -619,47 +619,49 @@ input[type='range'] { width: 100%; accent-color: var(--orange); }
 .feed i img, .feed i .picture-wait { width: 30px; height: 16px; object-fit: contain; }
 .feed li.yours { box-shadow: inset 0 0 0 2px var(--orange); }
 /* Health: your name, a big number and a bar in blocks, all colored by how much is left. */
-.vitals { --tone: #5ee06a; position: absolute; left: 160px; bottom: 20px; display: grid; align-content: space-between; width: 330px; height: 130px; padding: 10px 24px 12px 20px; background: linear-gradient(100deg, rgb(18 22 38 / 0.94), rgb(28 34 56 / 0.82)); clip-path: polygon(0 0, 100% 0, calc(100% - 22px) 100%, 0 100%); border-left: 5px solid var(--tone); pointer-events: none; }
+.vitals { --tone: #5ee06a; position: absolute; left: 160px; bottom: 24px; display: grid; gap: 5px; width: 330px; pointer-events: none; }
 .vitals.health-hurt { --tone: #ffc531; }
-.vitals.health-critical { --tone: #ff4a35; animation: vital-pulse 0.9s ease-in-out infinite; }
-@keyframes vital-pulse { 50% { background-color: rgb(150 24 18 / 0.75); } }
-.vitals header { display: flex; justify-content: space-between; align-items: center; }
-.vitals header b { max-width: 180px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 20px; text-transform: uppercase; }
-.vitals header em { padding: 1px 10px; border-radius: 4px; background: color-mix(in srgb, var(--tone) 24%, transparent); color: var(--tone); font-style: normal; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
-.vitals .reading { display: flex; align-items: baseline; gap: 8px; }
-.vitals .reading > .icon { align-self: center; font-size: 34px; color: var(--tone); filter: drop-shadow(0 0 8px color-mix(in srgb, var(--tone) 70%, transparent)); }
-.vitals strong { font-size: 54px; line-height: 0.95; color: var(--tone); font-variant-numeric: tabular-nums; }
-.vitals .reading small { white-space: nowrap; font-size: 16px; font-weight: 700; color: var(--muted); }
-.vitals .armor { display: flex; align-items: center; gap: 5px; align-self: center; margin-left: auto; margin-right: 8px; padding: 3px 10px; border-radius: 6px; background: rgb(53 210 255 / 0.2); color: var(--cyan); font-weight: 800; font-size: 17px; }
-.vitals .lifebar { display: flex; gap: 4px; height: 15px; margin-right: 8px; }
-.vitals .lifebar i { flex: 1; transform: skewX(-14deg); border-radius: 2px; background: rgb(255 255 255 / 0.13); overflow: hidden; }
-.vitals .lifebar s { display: block; height: 100%; background: linear-gradient(color-mix(in srgb, var(--tone) 65%, white), var(--tone)); transition: width 0.2s; }
-.vitals p { position: absolute; left: 20px; top: -24px; font-size: 13px; font-weight: 800; color: var(--cyan); text-transform: uppercase; text-shadow: 0 1px 6px #000; }
-.arsenal { position: absolute; right: 20px; bottom: 20px; display: grid; justify-items: end; gap: 10px; pointer-events: none; }
+.vitals.health-critical { --tone: #ff4a35; }
+.vitals p { font-size: 13px; font-weight: 800; color: var(--cyan); text-transform: uppercase; text-shadow: 0 1px 6px #000; }
+.vitals .shieldbar { display: block; height: 7px; margin-right: 66px; border-radius: 4px; background: rgb(18 22 38 / 0.85); overflow: hidden; }
+.vitals .shieldbar i { display: block; height: 100%; background: color-mix(in srgb, var(--helmet) 70%, white); transition: width 0.2s; }
+.vitals .health { display: flex; align-items: center; gap: 10px; }
+.vitals .lifebar { display: flex; flex: 1; gap: 4px; height: 20px; }
+.vitals .lifebar i { position: relative; flex: 1; transform: skewX(-14deg); border-radius: 3px; background: rgb(18 22 38 / 0.85); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16); overflow: hidden; }
+.vitals .lifebar s, .vitals .lifebar u { position: absolute; left: 0; top: 0; bottom: 0; }
+.vitals .lifebar s { background: linear-gradient(color-mix(in srgb, var(--tone) 65%, white), var(--tone)); }
+.vitals .lifebar u { background: #fff; transition: width 0.3s ease-out 0.5s; }
+.vitals strong { min-width: 56px; font-size: 30px; line-height: 1; color: var(--tone); font-variant-numeric: tabular-nums; text-shadow: 0 2px 6px #000; }
+.portrait svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: rgb(255 255 255 / 0.85); stroke-width: 1.4; stroke-linejoin: round; filter: drop-shadow(0 1px 0 #000); }
+.portrait.low { box-shadow: 0 0 0 4px #1a2036, 0 0 0 6px #ff4a35, 0 0 26px 6px rgb(255 60 40 / 0.7); animation: vital-pulse 0.9s ease-in-out infinite; }
+.powers { position: absolute; left: 50%; bottom: 24px; translate: -50% 0; display: flex; gap: 10px; pointer-events: none; }
+
+@keyframes vital-pulse { 50% { filter: brightness(1.5); } }
+.arsenal { position: absolute; right: 24px; bottom: 24px; display: grid; justify-items: end; gap: 8px; pointer-events: none; }
 .arsenal small { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
 .arsenal kbd, .ability kbd { display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 0 5px; border-radius: 5px; border: 1px solid rgb(255 255 255 / 0.35); background: rgb(255 255 255 / 0.08); font: 800 12px system-ui, sans-serif; }
 .arsenal .grenades { display: flex; align-items: center; gap: 10px; padding: 7px 16px 7px 20px; background: linear-gradient(260deg, rgb(18 22 38 / 0.94), rgb(28 34 56 / 0.82)); clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%); border-right: 5px solid #8ed44a; }
 .grenades > span { display: grid; min-width: 78px; line-height: 1.15; }
 .grenades > span b { font-size: 20px; text-transform: uppercase; }
-.grenades i { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 9px; border: 2px dashed rgb(255 255 255 / 0.22); }
+.grenades i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; border: 2px dashed rgb(255 255 255 / 0.22); }
 .grenades i img, .grenades i .picture-wait { width: 100%; height: 100%; object-fit: contain; opacity: 0.14; filter: grayscale(1); }
 .grenades i.full { border: 2px solid #8ed44a; background: rgb(142 212 74 / 0.2); }
 .grenades i.full img { opacity: 1; filter: none; }
-.grenades > strong { min-width: 22px; font-size: 36px; line-height: 1; text-align: center; }
+.grenades > strong { min-width: 18px; font-size: 24px; line-height: 1; text-align: center; }
 .grenades.none { border-right-color: #6b7389; }
 .grenades.none > strong { color: var(--muted); }
-.arsenal .ammo { display: grid; grid-template-columns: 150px 1fr; align-items: center; column-gap: 14px; width: 360px; padding: 8px 18px 8px 24px; background: linear-gradient(260deg, rgb(18 22 38 / 0.94), rgb(28 34 56 / 0.82)); clip-path: polygon(22px 0, 100% 0, 100% 100%, 0 100%); border-right: 5px solid var(--orange); }
-.ammo > img, .ammo > .picture-wait { width: 150px; height: 66px; object-fit: contain; }
-.ammo > span:not(.rounds):not(.picture-wait) { display: grid; justify-items: end; }
-.ammo b { font-size: 50px; line-height: 1; font-variant-numeric: tabular-nums; }
-.ammo b span { font-size: 22px; color: var(--muted); }
-.ammo b.reloading { font-size: 26px; line-height: 1.9; color: #ffb04a; }
-.ammo .rounds { grid-column: 1 / -1; height: 7px; margin-top: 4px; border-radius: 4px; background: rgb(255 255 255 / 0.13); overflow: hidden; }
-.ammo .rounds i { display: block; height: 100%; margin-left: auto; background: linear-gradient(90deg, var(--orange), #ffc23a); }
-.ammo p { grid-column: 1 / -1; display: flex; justify-content: flex-end; align-items: center; gap: 5px; margin-top: 6px; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
-.ammo.low { border-right-color: #ff4a35; }
-.ammo.low b { color: #ff7a4a; }
-.ammo.low .rounds i { background: #ff4a35; }
+.arsenal .ammo { display: grid; justify-items: end; width: 260px; padding: 6px 14px 8px 24px; background: linear-gradient(260deg, rgb(18 22 38 / 0.9), rgb(28 34 56 / 0)); border-right: 5px solid var(--orange); }
+.ammo small { font-size: 13px; font-weight: 800; text-transform: uppercase; color: var(--muted); }
+.ammo b { font-size: 58px; line-height: 0.95; font-variant-numeric: tabular-nums; text-shadow: 0 2px 8px #000; }
+.ammo b span { font-size: 20px; color: var(--muted); }
+.ammo b.reloading { font-size: 26px; line-height: 2.1; color: #ffb04a; }
+.ammo .rounds { display: flex; justify-content: flex-end; gap: 1px; width: 100%; height: 10px; margin-top: 4px; }
+.ammo .rounds i { flex: 0 1 8px; border-radius: 1px; background: rgb(255 255 255 / 0.16); }
+.ammo .rounds i.full { background: #f2f4ff; }
+.ammo p { display: flex; justify-content: flex-end; align-items: center; gap: 5px; margin-top: 6px; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+.ammo.low { border-right-color: #ff9a2a; }
+.ammo.low b { color: #ff9a2a; }
+.ammo.low .rounds i.full { background: #ff9a2a; }
 .prompt, .toast { position: absolute; left: 50%; translate: -50% 0; padding: 7px 18px; border-radius: 10px; background: rgb(20 23 34 / 0.84); font-size: 20px; font-weight: 800; white-space: nowrap; pointer-events: none; }
 .prompt { bottom: 180px; border-bottom: 4px solid var(--orange); }
 .toast { top: 20%; border-left: 5px solid var(--cyan); }
@@ -667,7 +669,7 @@ input[type='range'] { width: 100%; accent-color: var(--orange); }
 .hurt i { position: absolute; left: -130px; top: -260px; width: 260px; height: 110px; background: radial-gradient(ellipse at 50% 100%, rgb(255 40 20 / 1), rgb(255 40 20 / 0) 75%); }
 @keyframes hurt { 0% { opacity: 1; } 60% { opacity: 0.9; } 100% { opacity: 0; } }
 /* Red at the edges of the screen when you are hit, so the hit is seen even without looking at the marker. */
-.hurt-edge { position: fixed; inset: 0; pointer-events: none; z-index: 40; background: radial-gradient(ellipse at center, rgb(255 40 20 / 0) 40%, rgb(255 40 20 / 0.8) 100%); animation: hurtEdge 1.1s ease-out forwards; }
+.hurt-edge { position: fixed; inset: 0; pointer-events: none; z-index: 40; background: radial-gradient(ellipse at center, rgb(255 40 20 / 0) 40%, rgb(255 40 20 / var(--strength, 0.8)) 100%); animation: hurtEdge 1.1s ease-out forwards; }
 @keyframes hurtEdge { 0% { opacity: 1; } 100% { opacity: 0; } }
 .crosshair { position: absolute; left: 50%; top: 50%; pointer-events: none; }
 .crosshair::after,
@@ -715,6 +717,7 @@ input[type='range'] { width: 100%; accent-color: var(--orange); }
 
 /* Hit marker and damage number. */
 .hit { position: absolute; left: 50%; top: 50%; pointer-events: none; color: var(--off-white); animation: hit 0.45s ease-out forwards; }
+.hit.crit b { color: #ffd447; }
 .hit.destroyed { color: #ff5a3c; animation-duration: 0.8s; }
 .hit i { position: absolute; left: -17px; top: -2px; width: 34px; height: 4px; background: linear-gradient(90deg, currentColor 0 30%, transparent 30% 70%, currentColor 70%); transform: rotate(45deg); }
 .hit i + i { transform: rotate(-45deg); }
@@ -843,7 +846,7 @@ input[type='range'] { width: 100%; accent-color: var(--orange); }
 .shelf-row .tile .fx { flex: 1; min-height: 0; }
 
 /* Your helmet ability, beside the health panel. */
-.ability { position: absolute; left: 482px; bottom: 20px; display: grid; justify-items: center; align-content: center; width: 112px; height: 130px; padding: 4px; border-radius: 6px 18px 18px 6px; background: rgb(18 22 38 / 0.9); border: 2px solid rgb(255 255 255 / 0.14); pointer-events: none; }
+.ability { position: relative; display: grid; justify-items: center; align-content: center; width: 112px; height: 130px; padding: 4px; border-radius: 6px 18px 18px 6px; background: rgb(18 22 38 / 0.9); border: 2px solid rgb(255 255 255 / 0.14); pointer-events: none; }
 .ability .dial { display: grid; place-items: center; width: 66px; height: 66px; border-radius: 50%; }
 .ability .dial b { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: #171b29; font-size: 30px; color: var(--muted); }
 .ability strong { font-size: 18px; line-height: 1.2; text-transform: uppercase; }
@@ -857,15 +860,12 @@ input[type='range'] { width: 100%; accent-color: var(--orange); }
 /* Smaller windows: narrower panels. Last, so it wins over the rules above. */
 @media (max-width: 1150px) {
   .vitals { width: 260px; }
-  .ability { left: 412px; }
-  .arsenal .ammo { grid-template-columns: 96px 1fr; width: 290px; }
-  .ammo > img, .ammo > .picture-wait { width: 96px; }
 }
 
 /* Team scores in team colors, yours first. */
 .matchbar.side-0 .ours, .matchbar.side-1 .theirs { color: #4cc0ff; }
 .matchbar.side-0 .theirs, .matchbar.side-1 .ours { color: #ff6a5a; }
-.arsenal .ammo.brawl { grid-template-columns: 1fr; width: 260px; justify-items: end; }
+.arsenal .ammo.brawl { width: 260px; }
 .ammo.brawl b { font-size: 26px; }
 .respawn .secondary { height: 46px; font-size: 18px; width: 100%; }
 
@@ -1001,8 +1001,8 @@ input[type='range'] { width: 100%; accent-color: var(--orange); }
 .boss i { display: block; width: 420px; height: 14px; border-radius: 7px; background: rgb(20 23 34 / 0.8); border: 2px solid #ffd23f; overflow: hidden; }
 .boss s { display: block; height: 100%; background: linear-gradient(90deg, #ff4a35, #ff9a2a); }
 .evolved { font-style: normal; font-weight: 900; color: #ffd23f; }
-.modes-rail { top: 232px !important; gap: 5px !important; }
-.modes-rail button { height: 56px !important; }
+.modes-rail { top: 236px !important; gap: 8px !important; }
+.modes-rail button { height: 66px !important; }
 .modes-rail button > span { font-size: 21px !important; }
 
 /* Everyone's kills, in modes without teams. It sits under the map. */
@@ -1280,7 +1280,7 @@ input[type='range'] { width: 100%; accent-color: var(--orange); }
 .touch .goal { top: 80px; zoom: 0.7; }
 .touch .vitals { left: calc(50% - 4px); right: auto; bottom: 4px; translate: -100% 0; zoom: 0.5; }
 .touch .arsenal { left: calc(50% + 4px); right: auto; bottom: 4px; zoom: 0.5; }
-.touch .arsenal .ammo { grid-template-columns: 110px 1fr; width: 300px; height: 130px; }
+.touch .arsenal .ammo { width: 300px; height: 130px; }
 .touch .toast { top: 26%; font-size: 14px; }
 .touch .prompt { bottom: 140px; font-size: 13px; }
 .touch .empty { top: 60%; zoom: 0.7; }
@@ -1502,11 +1502,6 @@ input[type='range'] { width: 100%; accent-color: var(--orange); }
 .quest .bar { height: 10px; }
 .quest small { font-variant-numeric: tabular-nums; }
 
-/* ---------- Match HUD: health and ammo panels smaller on desktop, so they take less of the bottom of the screen ---------- */
-@media (min-width: 900px) {
-  .vitals { zoom: 0.72; left: 24px; bottom: 14px; }
-  .arsenal { zoom: 0.72; right: 18px; bottom: 14px; }
-}
 
 /* 3D blocked, and error messages that can be closed. */
 .problem { pointer-events: auto; display: flex; align-items: start; gap: 10px; }
@@ -1547,3 +1542,239 @@ input[type='range'] { width: 100%; accent-color: var(--orange); }
 .calm .lb-skeleton li { animation: none; }
 .lb-error { display: grid; justify-items: start; gap: 10px; }
 .patch-notes { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; }
+/* Public play and who is online sit under the mode tiles, not behind the top bar. */
+.stage:not(.compact) .home > .join-game { position: absolute; left: 40px; top: 612px; margin: 0; }
+.stage:not(.compact) .home > .online-now { position: absolute; left: 40px; top: 660px; margin: 0; }
+.stage:not(.compact) .home > .status { position: absolute; left: 40px; top: 688px; width: 434px; margin: 0; }
+/* Six Locker tabs have to end above the helmet shelf. */
+.stage:not(.compact) .screen.locker .rail { top: 236px; gap: 8px; }
+.stage:not(.compact) .screen.locker .rail button { height: 62px; }
+/* Your chosen HUD size, adjusted for the height of the screen. */
+.minimap:not(.large), .matchbar, .tally, .feed, .portrait, .vitals, .powers, .arsenal { zoom: var(--hud, 1); }
+.touch .matchbar { zoom: 0.72; }
+.touch .vitals, .touch .arsenal { zoom: 0.5; }
+main:not(.touch) .emote-button { right: 24px; bottom: calc(232px * var(--hud, 1)); }
+.save-code { display: grid; gap: 8px; margin-top: 10px; }
+.save-code textarea { width: 100%; box-sizing: border-box; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: rgb(12 14 24 / 0.8); color: inherit; font: 12px ui-monospace, monospace; resize: vertical; }
+/* Hit feedback still has to fade away, or it would stay on screen: plain fades, no movement. */
+@keyframes calm-fade { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
+.calm .hit { animation: calm-fade 0.45s linear forwards !important; }
+.calm .hit.destroyed { animation-duration: 0.8s !important; }
+.calm .hurt { animation: calm-fade 1.3s linear forwards !important; }
+.calm .hurt-edge { --strength: 0.45 !important; animation: calm-fade 1.1s linear forwards !important; }
+.calm .portrait.low { animation: none !important; }
+.low-edge { position: fixed; inset: 0; z-index: -1; pointer-events: none; box-shadow: inset 0 0 120px 30px rgb(220 30 20 / 0.55); animation: vital-pulse 0.85s ease-in-out infinite; }
+.death-crack { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 45; pointer-events: none; fill: none; stroke: rgb(255 255 255 / 0.85); stroke-width: 2; vector-effect: non-scaling-stroke; backdrop-filter: grayscale(1); animation: crack-out 0.9s ease-in forwards; }
+.death-crack path { vector-effect: non-scaling-stroke; }
+@keyframes crack-out { 0%, 45% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+.calm .death-crack { animation: crack-out 0.9s linear forwards !important; }
+.calm .low-edge { animation: none !important; }
+/* A press answers at once. */
+button:not(:disabled):active { scale: 0.93; transition: scale 80ms; }
+.heist { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 14px; max-width: 560px; padding: 5px 14px; border-radius: 8px; background: rgb(20 23 34 / 0.75); font-size: 14px; font-weight: 700; white-space: nowrap; }
+.heist b { color: #ffd447; font-size: 18px; font-variant-numeric: tabular-nums; }
+.heist .way { color: #4dff7a; font-weight: 800; }
+.heist .way i { display: inline-block; font-style: normal; }
+.heist .burn kbd { padding: 0 6px; border-radius: 4px; border: 1px solid rgb(255 255 255 / 0.35); font: 800 12px system-ui, sans-serif; }
+.heist .warlord { color: #ffd447; }
+.heist em { flex-basis: 100%; height: 6px; border-radius: 4px; background: rgb(0 0 0 / 0.6); overflow: hidden; }
+.heist em s { display: block; height: 100%; background: #4dff7a; }
+.touch .heist .burn { display: none; }
+
+/* ---------- Polish (2026-12-13): the same design, with room to breathe and a few glows. ---------- */
+
+
+/* Play: every mode on one line, and the side buttons no longer wrap. */
+.stage:not(.compact) .modes-rail { width: 384px; }
+.stage:not(.compact) .modes-rail button > span, .stage:not(.compact) .modes-rail button small { white-space: nowrap; }
+.room-button, .join > b { white-space: nowrap; font-size: 26px; }
+
+/* Map picker: long names fit their cards. */
+.quick-maps .places b { left: 12px; font-size: 26px; }
+
+/* Settings: the title clears the panel, and the panels are only as tall as what is in them. */
+.settings .title h1 { font-size: 54px; }
+.stage:not(.compact) .prefs .panel { align-self: start; }
+
+/* Career: with no favourite guns yet, match history fills the whole row. */
+.stage:not(.compact) .career .history { left: 28px; width: 1096px; }
+.stage:not(.compact) .career .favourites ~ .history { left: 482px; width: 642px; }
+
+/* Shop: the big offer spans the page, and emote and tool pictures get the space the rarity word took. */
+.stage:not(.compact) .elite { width: 1400px; }
+.stage:not(.compact) :is(.shelf-box.tools, .shelf-box.emotes) .good > small { display: none; }
+
+/* Pause: the guns are an even grid under each heading. */
+.pause-weapons { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pause-weapons > span { grid-column: 1 / -1; margin-top: 4px; }
+.pause-weapons > button { text-align: center; }
+.pause-weapons > button[aria-pressed='true'] { box-shadow: 0 0 16px rgb(255 192 46 / 0.6); }
+
+/* Glows: the main action breathes, and whatever you point at or have picked lights up. */
+@keyframes glow-orange { 0%, 100% { box-shadow: 0 5px 0 #a4410b, 0 0 18px rgb(255 130 30 / 0.35); } 50% { box-shadow: 0 5px 0 #a4410b, 0 0 46px rgb(255 140 30 / 0.85); } }
+.quick:not(:disabled) { animation: rise 0.4s 0.06s ease-out backwards, glow-orange 2.6s ease-in-out 0.5s infinite; }
+.quick-play:not(:disabled) { animation: glow-orange 2.6s ease-in-out infinite; }
+@keyframes glow-banner { 0%, 100% { box-shadow: 0 0 22px rgb(255 125 30 / 0.35); } 50% { box-shadow: 0 0 44px rgb(255 125 30 / 0.7); } }
+.mode:hover:enabled { filter: brightness(1.15); box-shadow: 0 0 26px rgb(255 255 255 / 0.3); }
+.rail button:hover, .filters button:hover, .room-button:hover, .join-friend:hover, .join-game:hover:enabled { box-shadow: 0 0 20px rgb(255 140 30 / 0.45); }
+.tile:hover:enabled, .good:hover:enabled, .arm:hover { box-shadow: 0 0 22px rgb(255 170 70 / 0.5); }
+.shelf-row .tile[aria-pressed='true'] { box-shadow: 0 0 26px rgb(255 140 30 / 0.85); }
+.quick-maps .places button:hover, .quick-maps .places button:focus-visible, .quick-maps .places button.last { box-shadow: 0 0 28px rgb(255 140 30 / 0.55); }
+.elite { box-shadow: 0 0 28px rgb(255 150 30 / 0.3); }
+.detail button.primary:enabled, .detail .equipped { box-shadow: 0 0 22px rgb(110 232 58 / 0.3); }
+.detail button.primary:enabled { box-shadow: 0 0 26px rgb(255 140 30 / 0.6); }
+
+/* ---------- Phones (2026-12-13): a bar of big tabs at the bottom, the page scrolling above it. ---------- */
+.stage.phone { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; }
+.stage.phone > .flag-banner { grid-row: 1; grid-column: 1 / -1; position: static; z-index: 4; }
+.stage.phone > .screen { grid-row: 2; grid-column: 1 / -1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 10px 14px 18px; gap: 10px; }
+.touch .stage.phone .nav { display: contents; }
+.touch .stage.phone .nav::after, .touch .stage.phone .logo { display: none; }
+.touch .stage.phone .nav .tab { grid-row: 3; z-index: 3; order: 0; display: flex; min-width: 0; width: auto; height: 58px; padding: 0; gap: 2px; border-radius: 0; transform: none; font-size: 12px; background: #1b2033; border-top: 2px solid var(--line); }
+.touch .stage.phone .nav .tab .icon { font-size: 24px; }
+.touch .stage.phone .nav .tab[aria-current='true'] { background: linear-gradient(#ff9a2a, #f26c0c); box-shadow: 0 0 18px rgb(255 125 30 / 0.6); }
+.stage.phone .profile { grid-row: 1; grid-column: 1 / span 2; justify-self: start; z-index: 3; padding: 6px 12px; height: 50px; }
+.stage.phone .profile img, .stage.phone .profile .picture-wait { width: 38px; height: 38px; }
+.stage.phone .wallet { grid-row: 1; grid-column: 3 / -1; justify-self: end; align-self: center; z-index: 3; margin: 0; padding: 0 12px 0 0; }
+/* Held sideways there is little height: your name and money only show where they matter. */
+.stage.phone.sideways .shade:not(.on-home, .on-shop, .on-pass) ~ .nav > :is(.profile, .wallet) { display: none; }
+
+/* The tab already says where you are. */
+.stage.phone .title, .stage.phone .career .title, .stage.phone .settings .title, .stage.phone .armory-title > :is(h1, p) { display: none; }
+.stage.phone .rail button, .stage.phone .filters button { min-height: 48px; }
+
+/* More: the rest of the pages, out of the way until asked for. */
+.nav .tab.more-tab, .more-sheet { display: none; }
+.touch .stage.phone .nav .tab.more-tab { display: flex; }
+.touch .stage.phone .nav .tab.extra { display: none; }
+.stage.phone .more-sheet { display: flex; align-items: flex-end; position: absolute; inset: 0 0 58px 0; z-index: 5; background: rgb(8 10 22 / 0.7); }
+.stage.phone .more-sheet > div { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 14px; background: #1b2033; border-top: 2px solid var(--line); }
+.stage.phone .more-sheet button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 4px; font-size: 15px; border-radius: 14px; background: rgb(255 255 255 / 0.07); }
+.stage.phone .more-sheet button .icon { font-size: 28px; color: var(--orange-lit); }
+.stage.phone .more-sheet button[aria-current='true'] { background: linear-gradient(#ff9a2a, #f26c0c); }
+.stage.phone .more-sheet button[aria-current='true'] .icon { color: #fff; }
+
+/* Home: your helmet and one big button. */
+.stage.phone .screen.home { display: flex; flex-direction: column; justify-content: flex-end; pointer-events: none; overflow: hidden; }
+.stage.phone .screen.home > * { pointer-events: auto; flex-shrink: 0; }
+.stage.phone .screen.home > :is(.welcome, .modes, .join-game, .online-now, .nameplate) { display: none; }
+.stage.phone .screen.home > .quick { order: 2; margin: 0 auto; width: min(100%, 420px); }
+/* The side column only appears when there is a quest reward waiting. */
+.stage.phone .screen.home > .side { display: none; }
+.stage.phone .screen.home > .side:has(.quest.ready) { display: block; order: 1; margin: 0 auto; width: min(100%, 420px); }
+.stage.phone .screen.home .side > :not(.quests), .stage.phone .screen.home .quest:not(.ready), .stage.phone .screen.home .quests > :first-child { display: none; }
+
+/* Rows of choices scroll sideways instead of stacking up. */
+.stage.phone .screen :is(.rail:not(.modes-rail), .filters, .shop-rail) { display: flex; flex-wrap: nowrap; overflow-x: auto; flex-shrink: 0; gap: 8px; scrollbar-width: none; }
+.stage.phone .screen :is(.rail:not(.modes-rail), .filters, .shop-rail) > button { flex: 0 0 auto; width: auto; }
+
+/* Play: the button, the mode, friends. The map is asked for after Quick play. */
+.stage.phone .screen.play > .quick-play { order: -3; margin: 0; height: 76px; flex-shrink: 0; }
+.stage.phone .screen.play > .team-choice { order: -2; }
+.stage.phone .screen.play > :is(.map-cards, .quick-note), .stage.phone .screen.play .rooms > .join { display: none; }
+.stage.phone .screen.play > .modes-rail { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px !important; }
+.stage.phone.upright .screen.play > .modes-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.stage.phone .modes-rail button { height: 56px !important; padding: 0 10px; gap: 8px; }
+.stage.phone .modes-rail button > span { font-size: 16px !important; }
+.stage.phone .modes-rail button > .icon:nth-of-type(2), .stage.phone .modes-rail button small { display: none; }
+
+/* Fewer words and numbers everywhere else. */
+.stage.phone .detail > p:not(.skin-for), .stage.phone .ability-pick > p, .stage.phone .ability-pick button small, .stage.phone .arm dl, .stage.phone .premium-box ul, .stage.phone .premium-box small, .stage.phone .instant { display: none; }
+.stage.phone .ability-pick { flex-wrap: nowrap; gap: 6px; padding: 8px; margin: 0; }
+.stage.phone .ability-pick > b { display: none; }
+.stage.phone .ability-pick button { flex: 1; min-width: 0; }
+.stage.phone .screen.armory .rack { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 150px; gap: 8px; padding: 0; margin: 0; }
+.stage.phone.upright .screen.armory .rack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.stage.phone .screen.shop > :is(.redeem, .redeem-box) { order: 9; }
+
+/* Armory cards: picture on top, name under it. */
+.stage.phone .arm > img, .stage.phone .arm > .picture-wait { left: 6px; right: 6px; top: 8px; width: calc(100% - 12px); height: 94px; }
+.stage.phone .arm .label { left: 10px; right: 6px; bottom: 8px; }
+.stage.phone .arm .label b { font-size: 19px; }
+.stage.phone .arm .label small, .stage.phone .arm > em { display: none; }
+.stage.phone .arm .chosen { width: 34px; height: 28px; font-size: 18px; }
+
+/* Battle pass: a short banner, then straight to the tiers. */
+.stage.phone .season-banner { height: 160px; flex-shrink: 0; }
+.stage.phone .season-title { left: 14px; top: 14px; }
+.stage.phone .season-title > .icon, .stage.phone .season-title > div > span, .stage.phone .season-banner .rival { display: none; }
+.stage.phone .season-title h2 { font-size: 24px; }
+.stage.phone .season-title h1, .stage.phone.upright .season-title h1 { font-size: 40px; }
+.stage.phone .season-title p { font-size: 18px; }
+.stage.phone .claimed-before:has(.yard-link), .stage.phone .premium-box:has(strong) { display: none; }
+.stage.phone .premium-box h2 { display: none; }
+/* The one thing to keep from the premium box: the button that unlocks it. */
+.stage.phone .season-banner .premium-box { display: block; top: auto; right: 8px; bottom: 8px; width: 176px; padding: 4px; }
+.stage.phone .season-banner .premium-box:has(strong) { display: none; }
+.stage.phone .season-banner .premium-box button { height: 40px; font-size: 16px; white-space: nowrap; }
+.stage.phone .season-banner .premium-box button::before { content: 'Unlock '; }
+
+/* Shop: just the row of sections. */
+.stage.phone .shop-rail { padding: 0; background: none; }
+
+
+/* Match: big, spread-out buttons, and nothing on top of anything else. */
+.touch .emote-button { display: none; }
+.touch .t-top { left: calc(env(safe-area-inset-left) + 92px); top: calc(env(safe-area-inset-top) + 6px); translate: none; }
+.touch .t-button.small { height: 34px; padding: 0 12px; border-radius: 17px; font-size: 11px; }
+.touch .t-button { font-size: clamp(11px, 2.9vmin, 14px); box-shadow: 0 2px 10px rgb(0 0 0 / 0.35); }
+.touch .t-button.fire { --r: calc(var(--b) * 1.65); right: calc(env(safe-area-inset-right) + var(--b) * 0.5); bottom: calc(var(--b) * 0.55); box-shadow: 0 0 24px rgb(255 120 30 / 0.55); }
+.touch .t-button.fire.left { --r: var(--b); right: auto; bottom: auto; }
+.touch .t-button.jump { right: calc(env(safe-area-inset-right) + var(--b) * 0.2); bottom: calc(var(--b) * 2.45); }
+.touch .t-button.aim { right: calc(env(safe-area-inset-right) + var(--b) * 1.45); bottom: calc(var(--b) * 2.4); }
+.touch .t-button.ability-button { right: calc(env(safe-area-inset-right) + var(--b) * 0.2); bottom: calc(var(--b) * 3.7); }
+.touch .t-button.melee { right: calc(env(safe-area-inset-right) + var(--b) * 1.4); bottom: calc(var(--b) * 3.65); }
+.touch .t-button.grenade { right: calc(env(safe-area-inset-right) + var(--b) * 2.65); bottom: calc(var(--b) * 2.8); }
+.touch .t-button.reload { right: calc(env(safe-area-inset-right) + var(--b) * 2.45); bottom: calc(var(--b) * 1.2); }
+.touch .t-button.crouch { right: calc(env(safe-area-inset-right) + var(--b) * 2.4); bottom: calc(var(--b) * 0.08); }
+.touch .t-button.swap { right: calc(env(safe-area-inset-right) + var(--b) * 3.65); bottom: calc(var(--b) * 0.2); }
+.touch .t-button.zoom { right: calc(env(safe-area-inset-right) + var(--b) * 3.65); bottom: calc(var(--b) * 1.4); }
+
+/* Pause and map choice on a short screen: Resume is in reach without scrolling. */
+@media (max-height: 640px) {
+  .touch .pause > section { width: min(760px, 96vw); max-height: 96vh; padding: 14px; gap: 8px; }
+  .touch .pause h2 { order: -3; font-size: 26px; }
+  .touch .pause > section > button { order: -2; height: 46px; }
+  .touch .pause-weapons { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .touch .closer.quick-maps .panel { zoom: 0.78; }
+}
+/* The short-screen rules above shrink the old top bar; the bottom bar stays full size. */
+.touch .stage.phone .nav { zoom: 1; padding: 0; }
+.stage.phone .screen > .modes-rail { top: 0 !important; }
+@media (max-height: 640px) { .touch .redeploy .swaps { zoom: 0.72; } }
+/* Upright phones: nothing clipped. */
+.stage.phone.upright .season-title h1 { font-size: 46px; }
+.stage.phone.upright .elite-hero { opacity: 0.45; right: -30px; }
+.stage.phone.upright .lb-title { flex-wrap: wrap; }
+.touch .stage.phone.upright .quick-maps .places { grid-auto-flow: row; grid-auto-columns: auto; gap: 8px; }
+.touch .stage.phone.upright .quick-maps .places button { height: 110px; }
+
+/* Season 2: what you claimed before, and the ability picker */
+.claimed-before { left: 612px; right: 18px; }
+.past-season h3 { font-size: 20px; white-space: nowrap; }
+.past-season h3 em { color: #b9c0dc; font-size: 16px; }
+.past-season h3 span { margin-left: auto; font-size: 16px; display: flex; align-items: center; gap: 6px; }
+.past-season > div { display: flex; gap: 10px; margin-top: 8px; overflow-x: auto; }
+.past-season > div > span { flex: 0 0 104px; height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 10px; background: rgb(80 170 110 / 0.22); border: 2px solid rgb(110 220 150 / 0.55); }
+.past-season img, .past-season .picture-wait, .past-season .emote-art { width: 100%; height: 74px; object-fit: contain; }
+.past-season small { font-size: 11px; font-weight: 700; max-width: 100%; padding: 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.past-season p { font-size: 17px; margin-top: 26px; }
+.claimed-before .yard-link { position: absolute; inset: 0; width: 100%; background: url('/ui/scrapyard.jpg') center / cover; }
+.ability-pick { position: absolute; left: 26px; right: 24px; top: 214px; height: 62px; display: flex; align-items: center; gap: 12px; padding: 0 16px; border-radius: 14px; background: rgb(24 28 46 / 0.86); border: 2px solid var(--line); }
+.ability-pick > b { font-size: 20px; text-transform: uppercase; margin-right: 6px; }
+.ability-pick > b small { font-size: 13px; color: #b9c0dc; }
+.ability-pick button { min-width: 150px; height: 46px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 10px; border: 2px solid rgb(255 255 255 / 0.18); }
+.ability-pick button span { font-size: 17px; line-height: 1; text-transform: uppercase; }
+.ability-pick button small { font-size: 11px; color: #c4cae2; }
+.ability-pick button:hover { border-color: var(--orange); }
+.ability-pick button[aria-checked='true'] { border-color: var(--orange-lit); background: rgb(150 80 30 / 0.7); box-shadow: 0 0 14px rgb(255 130 30 / 0.4); }
+.ability-pick p { flex: 1; font-size: 15px; line-height: 1.25; color: #e4e7f4; }
+.stage .rack { top: 286px; }
+.stage.compact .rack { top: auto; }
+.stage.compact .ability-pick { position: static; height: auto; flex-wrap: wrap; padding: 12px 16px; margin: 0 16px 12px; }
+.stage.compact .claimed-before { position: static; height: auto; margin: 16px; }
+.stage.compact .past-season h3 { flex-wrap: wrap; white-space: normal; }
+
+/* Narrow desktop windows: the mode list sits in the page flow, not 236px down over the maps. */
+.stage.compact .screen > .modes-rail { top: 0 !important; }
+.stage.compact .claimed-before { position: relative; min-height: 110px; }

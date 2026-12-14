@@ -76,8 +76,12 @@ export function LockerPage(props: MenuProps) {
                   'Equip'
                 )}
               </button>
+            ) : sourceOf(item) === 'ended' ? (
+              <span className="worn-badge display">
+                <Icon name="lock" /> Past season reward
+              </span>
             ) : (
-              <button className="primary display" onClick={() => open(sourceOf(item))}>
+              <button className="primary display" onClick={() => open(sourceOf(item) === 'shop' ? 'shop' : 'pass')}>
                 <Icon name="lock" /> Get it in the {sourceOf(item) === 'shop' ? 'shop' : 'pass'}
               </button>
             )}

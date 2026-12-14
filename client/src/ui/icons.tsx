@@ -1,5 +1,6 @@
 /** Original menu icons, drawn as simple shapes on a 24 x 24 grid. */
 const PATHS = {
+  more: 'M5 10a2 2 0 110 4 2 2 0 010-4zm7 0a2 2 0 110 4 2 2 0 010-4zm7 0a2 2 0 110 4 2 2 0 010-4z',
   home: 'M3 11 12 3l9 8v10h-6v-6H9v6H3z',
   play: 'M6 3l15 9-15 9z',
   locker: 'M4 4h16v5H4zM4 11h16v9H4zm5 2v2h6v-2z',

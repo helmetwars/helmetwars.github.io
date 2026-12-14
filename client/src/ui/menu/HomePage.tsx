@@ -1,4 +1,4 @@
-import { ABILITIES, COSMETICS, HELMETS, QUESTS, questClaimed, type HelmetId, type ModeId } from '@helmet-wars/shared';
+import { ABILITIES, SEASON, COSMETICS, HELMETS, QUESTS, questClaimed, type HelmetId, type ModeId } from '@helmet-wars/shared';
 import { useEffect, useState } from 'react';
 import { claimDaily } from '../../game/core/progress';
 import { recommend } from '../../game/core/recommend';
@@ -75,9 +75,10 @@ export function HomePage({ settings, change, profile, refresh, open, loading, bl
 
   return (
     <>
+
       <div className="welcome">
         <em className="display season-tag">
-          <Icon name="crown" /> Season 1
+          <Icon name="crown" /> Season {SEASON.number}
         </em>
         <p className="display over">Welcome to</p>
         <h2 className="display">
@@ -98,7 +99,7 @@ export function HomePage({ settings, change, profile, refresh, open, loading, bl
           close={() => setChoosing(false)}
           pick={(map) => {
             change({ map });
-            start('ffa');
+            start('heist');
           }}
         />
       )}
@@ -109,7 +110,7 @@ export function HomePage({ settings, change, profile, refresh, open, loading, bl
         </i>
         <span>
           {loading ? 'Loading…' : blocked ? BLOCKED : 'Quick play'}
-          <small>Free for all against bots</small>
+          <small>Helmet Heist against bots</small>
         </span>
         <i className="arrows" aria-hidden>
           ›››
@@ -158,7 +159,7 @@ export function HomePage({ settings, change, profile, refresh, open, loading, bl
       <button className="nameplate" onClick={() => open('locker')} title="Change helmet">
         <b className="display">{HELMETS[settings.helmet].name}</b>
         <span>
-          <Icon name="bolt" /> {ABILITIES[HELMETS[settings.helmet].ability].name}
+          <Icon name="bolt" /> {ABILITIES[settings.ability || HELMETS[settings.helmet].ability].name}
         </span>
       </button>
 

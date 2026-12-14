@@ -129,6 +129,14 @@ export function Minimap({ state, large }: { state: MapState; large: boolean }) {
     g.stroke();
     g.restore();
 
+    for (const ring of state.rings) {
+      g.lineWidth = 6;
+      g.strokeStyle = ring.color;
+      g.beginPath();
+      g.arc(at(ring.x), at(ring.z), 18 * k, 0, Math.PI * 2);
+      g.stroke();
+    }
+
     // Whoever wears the Overlord helmet is shown to everyone, with a pulsing ring.
     for (const holder of state.holders) {
       const pulse = (performance.now() / 900) % 1;

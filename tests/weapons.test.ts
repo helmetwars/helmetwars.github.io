@@ -10,6 +10,8 @@ import {
   createPracticeState,
   createRng,
   createWeaponState,
+  emptyInput,
+  stepWeapon,
   damagePlayer,
   fireShot,
   hitsToKill,
@@ -54,13 +56,13 @@ describe('health modes', () => {
   };
 
   it('keeps health where it is with eliminations only', () => {
-    expect(wait('kills', 30)).toBe(65);
+    expect(wait('kills', 30)).toBe(40);
   });
 
   it('recovers after a pause, up to full', () => {
-    expect(wait('recover', 4)).toBe(65);
-    expect(wait('recover', 8)).toBeGreaterThan(75);
-    expect(wait('recover', 30)).toBe(125);
+    expect(wait('recover', 4)).toBe(40);
+    expect(wait('recover', 8)).toBeGreaterThan(50);
+    expect(wait('recover', 30)).toBe(100);
   });
 
   it('applies the same rule inside a match', () => {
@@ -71,5 +73,25 @@ describe('health modes', () => {
       for (let i = 0; i < 8 * 60; i++) match.step(new Map(), TICK_DT);
       expect(player.health > 40).toBe(healed);
     }
+  });
+});
+
+describe('empty and reloading guns', () => {
+  it('lets a fresh trigger pull give up a reload while a round is loaded', () => {
+    const w = createWeaponState(0);
+    w.ammo[0] = 3;
+    stepWeapon(w, { ...emptyInput(0), reload: true }, 1 / 60);
+    expect(w.reload).toBeGreaterThan(0);
+    const shot = stepWeapon(w, { ...emptyInput(0), fire: true }, 1 / 60);
+    expect(shot.fired).toBe(true);
+    expect(w.reload).toBe(0);
+    expect(w.ammo[0]).toBe(2);
+  });
+
+  it('clicks dry when nothing is left anywhere', () => {
+    const w = createWeaponState(0);
+    w.ammo[0] = 0;
+    w.reserve[0] = 0;
+    expect(stepWeapon(w, { ...emptyInput(0), fire: true }, 1 / 60).dry).toBe(true);
   });
 });

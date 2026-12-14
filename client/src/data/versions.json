@@ -1,12 +1,33 @@
 [
   {
-    "date": "2026-12-12",
-    "title": "Fixes and polish",
+    "date": "2026-12-13",
+    "title": "Season 2: Cold Front",
     "notes": [
+      "A new battle pass with 25 free and 25 premium tiers. Tiers start over; your player level stays.",
+      "Three new abilities for every helmet, free: Mend, Rush and Leap. Pick one in the Armory.",
+      "New winter skins, wraps, weapon skins, tools, trails and elimination effects.",
+      "The Battle pass page shows what you claimed in Season 1. Anything you had earned and not collected was collected for you.",
+      "Menus and controls now fit phones, sideways and upright."
+    ]
+  },
+  {
+    "date": "2026-12-12",
+    "title": "Helmet Heist",
+    "notes": [
+      "New mode: Helmet Heist. Fallen helmets stack on your head, and only count once you bank them at the Scrap Compactor. Press G to burn the top one for its ability. Quick play starts it.",
       "The menus now work, and say why, when a browser blocks 3D graphics.",
       "Grenades and gun names no longer overlap in the Armory, and every map shows on the Play page.",
       "Skins have their own Locker tab and say which helmet they fit.",
-      "The leaderboard hides rude names and loads with a placeholder instead of a blank page."
+      "The leaderboard hides rude names and loads with a placeholder instead of a blank page.",
+      "Damage bites: everyone has 100 health, and most guns take someone down in under a second.",
+      "Hits now match the helmet you see, players with a slower connection get their hits, and your ping is shown.",
+      "Bots are fairer: they miss first, at most two go after you at once, and they ease off if you keep losing.",
+      "New match screen with a health bar, cracks on your helmet, a clearer ammo count and a HUD size setting.",
+      "Save codes move your progress to another browser.",
+      "Controller support, raw mouse aim, side mouse buttons, a low health heartbeat and a dry click when empty.",
+      "Firing cancels a reload while a round is still loaded.",
+      "The game can be installed as an app, and the first load is about half the size.",
+      "Fixed a freeze when a bot fired a rocket launcher."
     ]
   },
   {

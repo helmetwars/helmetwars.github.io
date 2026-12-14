@@ -5,7 +5,7 @@ import { MapCards } from './choices';
 import { QuickMaps } from './QuickMaps';
 import { BLOCKED, TeamChoice, Title, type MenuProps } from './common';
 
-const LIST: [ModeId, IconName][] = [['ffa', 'skull'], ['teams', 'people'], ['hill', 'pin'], ['capture', 'flag'], ['boss', 'star'], ['snipers', 'target'], ['tools', 'pickaxe'], ['custom', 'wrench']];
+const LIST: [ModeId, IconName][] = [['heist', 'star'], ['ffa', 'skull'], ['teams', 'people'], ['hill', 'pin'], ['capture', 'flag'], ['boss', 'star'], ['snipers', 'target'], ['tools', 'pickaxe'], ['custom', 'wrench']];
 
 export function PlayPage({ settings, change, open, loading, blocked, play, online }: MenuProps) {
   /** Quick play is asking which map. */

@@ -37,3 +37,4 @@ export * from './sim/objectives';
 export * from './sim/looks';
 export * from './sim/arena';
 export * from './net';
+export * from './sim/heist';

@@ -1,6 +1,6 @@
-import { objectiveFor } from './objectives';
+import { objectiveFor, wantsToBank } from './objectives';
 import type { BotDifficulty } from '../game-config/match';
-import { BOT_NORMAL, OBJECTIVES } from '../game-config/match';
+import { BOT_NORMAL, OBJECTIVES, BOT_FAIRNESS, HEIST } from '../game-config/match';
 import { smokeBlocks } from './grenades';
 import { currentWeapon, hasAmmo, outOfAmmo } from './weapons';
 import { emptyInput, type InputCommand, type Vec3 } from '../types';
@@ -17,10 +17,23 @@ import { abilityOf } from './abilities';
  * They roam the navigation graph and fight whatever they can see.
  */
 /** A mode where bots go to a spot on the map (the hill or a flag) instead of only fighting. */
-const playsObjective = (match: Match) => !!(match.objective.hill || match.objective.flags);
+const playsObjective = (match: Match, me: PlayerState) => !!(match.objective.hill || match.objective.flags) || wantsToBank(match, me);
 
 /** Standing inside the King of the Hill circle. */
-const onHill = (match: Match, me: PlayerState) => !!match.objective.hill && distance(me.move.position, match.objective.hill.position) < OBJECTIVES.hillRadius - 1;
+const onHill = (match: Match, me: PlayerState) =>
+  (!!match.objective.hill && distance(me.move.position, match.objective.hill.position) < OBJECTIVES.hillRadius - 1) ||
+  (wantsToBank(match, me) && distance(me.move.position, match.objective.compactor!.position) < HEIST.radius - 1);
+
+/** Which player each bot in a match is going for. */
+const claims = new WeakMap<Match, Map<string, string>>();
+
+/** Whether enough other bots are already on this player. */
+function crowded(match: Match, botId: string, target: PlayerState): boolean {
+  if (target.vigor > 1) return false;
+  let others = 0;
+  for (const [bot, on] of claims.get(match) ?? []) if (bot !== botId && on === target.id && match.players.get(bot)?.alive) others++;
+  return others >= BOT_FAIRNESS.maxOnOne;
+}
 
 export class BotController {
   private readonly rng: () => number;
@@ -44,6 +57,9 @@ export class BotController {
   private triggerTimer = 0;
   private burstClock = 0;
   private headShot = false;
+  /** Shots still to be sent wide of a newly spotted enemy, and to which side. */
+  private warnLeft = 0;
+  private warnSide = 1;
   private lastSeen: Vec3 | null = null;
   private lastHealth = Infinity;
   private detour = false;
@@ -63,6 +79,7 @@ export class BotController {
   update(match: Match, dt: number): InputCommand {
     const me = match.players.get(this.playerId);
     if (!me?.alive) {
+      claims.get(match)?.delete(this.playerId);
       this.path = [];
       this.targetId = null;
       this.yaw = null;
@@ -91,7 +108,7 @@ export class BotController {
     const dry = match.config.rules !== 'tools' && outOfAmmo(me.weapon);
     // Wounded or out of ammo: go and find what is missing.
     const hurting = (me.health < this.difficulty.retreatHealth && match.goals.some((g) => g.kind === 'health')) || (dry && match.goals.some((g) => g.kind === 'ammo'));
-    if (target && !hurting && playsObjective(match)) {
+    if (target && !hurting && playsObjective(match, me)) {
       // Run and gun: keep heading for the objective while shooting, as the retreat below does.
       const run = emptyInput(this.yaw);
       this.wish = null;
@@ -164,7 +181,7 @@ export class BotController {
     for (const other of match.players.values()) {
       if (other === me || !other.alive || match.allies(me, other)) continue;
       const d = distance(me.move.position, other.move.position);
-      if (d > this.difficulty.sightRange) continue;
+      if (d > this.difficulty.sightRange || crowded(match, this.playerId, other)) continue;
       if (other.cloak > 0 && d > ABILITY_RULES.cloakSight) continue;
       const chest = { ...other.move.position, y: other.move.position.y + playerHeight(other.move) * 0.6 };
       if (!hasLineOfSight(match.solids, eye, chest) || smokeBlocks(match.smokes, eye, chest)) continue;
@@ -178,8 +195,15 @@ export class BotController {
       }
     }
     if (best) {
-      if (best.id !== this.targetId) this.seenFor = 0;
+      if (best.id !== this.targetId) {
+        this.seenFor = 0;
+        this.warnLeft = BOT_FAIRNESS.warnShots;
+        this.warnSide = this.rng() < 0.5 ? -1 : 1;
+      }
       this.targetId = best.id;
+      let mine = claims.get(match);
+      if (!mine) claims.set(match, (mine = new Map()));
+      mine.set(this.playerId, best.id);
       this.seenFor += dt;
       this.lostFor = 0;
       this.lastSeen = { ...best.move.position };
@@ -190,6 +214,7 @@ export class BotController {
         if (this.targetId && this.difficulty.chases) this.path = [];
         this.targetId = null;
         this.seenFor = 0;
+        claims.get(match)?.delete(this.playerId);
       }
     }
     return best;
@@ -207,14 +232,15 @@ export class BotController {
     if (this.errorTimer <= 0) {
       this.errorTimer = 0.25 + this.rng() * 0.25;
       const settle = clamp((this.seenFor - d.reactionTime) / d.settleTime, 0, 1);
-      const size = d.aimErrorStart + (d.aimErrorSettled - d.aimErrorStart) * settle;
+      const size = (d.aimErrorStart + (d.aimErrorSettled - d.aimErrorStart) * settle) * (match.eased.has(target.id) ? BOT_FAIRNESS.mercyError : 1);
       this.errorYaw = (this.rng() - 0.5) * 2 * size;
       this.errorPitch = (this.rng() - 0.5) * size;
       this.headShot = this.rng() < d.headAim;
     }
     const aimHeight = this.headShot ? 0.82 : 0.5;
     const dy = to.y + playerHeight(target.move) * aimHeight - (from.y + eyeHeight(me.move));
-    const wantYaw = Math.atan2(-dx, -dz) + this.errorYaw;
+    const warning = this.warnLeft > 0 ? this.warnSide * Math.atan2(BOT_FAIRNESS.warnMiss, Math.max(2, flat)) : 0;
+    const wantYaw = Math.atan2(-dx, -dz) + this.errorYaw + warning;
     const wantPitch = Math.atan2(dy, flat) + this.errorPitch;
     const maxTurn = d.turnSpeed * dt;
     this.yaw! += clamp(wrapAngle(wantYaw - this.yaw!), -maxTurn, maxTurn);
@@ -246,6 +272,8 @@ export class BotController {
       }
     }
     input.ads = held.id === 'longshot';
+    // Count the wide ones as they leave the gun.
+    if (input.fire && this.warnLeft > 0 && me.weapon.cooldown <= dt && me.weapon.reload <= 0) this.warnLeft--;
     // With nothing left to fire, a bot fights with its tool, as in a brawl.
     const brawl = match.config.rules === 'tools' || outOfAmmo(me.weapon);
     if (brawl) {
@@ -260,6 +288,10 @@ export class BotController {
         cloak: me.health < 60,
         shock: flat < ABILITY_RULES.shockRadius,
         boost: flat < 12 && me.move.grounded,
+        // Bots keep their helmet's own ability; these are here so every ability has an answer.
+        mend: me.health < 60,
+        rush: flat > 7,
+        leap: flat > 10 && me.move.grounded,
       }[abilityOf(me)];
       if (use && this.rng() < d.ability) input.ability = true;
     }
@@ -383,9 +415,9 @@ export class BotController {
     this.lastSeen = null;
     // Most of the time the mode's objective comes first.
     // In a mode with a spot to hold or capture, that comes first; in the others, most of the time.
-    const objective = (playsObjective(match) ? true : this.rng() < 0.75) ? objectiveFor(match, me) : null;
+    const objective = (playsObjective(match, me) ? true : this.rng() < 0.75) ? objectiveFor(match, me) : null;
     // Team battle has no spot to hold, so a bot on a side goes after the other side rather than wandering.
-    const teamHunt = me.team !== null && !playsObjective(match) && hunted ? hunted.move.position : null;
+    const teamHunt = me.team !== null && !playsObjective(match, me) && hunted ? hunted.move.position : null;
     const wanted = health?.position ?? ammo?.position ?? objective ?? remembered ?? teamHunt ?? golden?.position ?? (hunted && this.rng() < 0.7 ? hunted.move.position : null);
     const goal = wanted ? nearestTo(wanted) : nav[Math.floor(this.rng() * nav.length)]!;
 

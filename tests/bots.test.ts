@@ -105,7 +105,7 @@ describe('skirmish', () => {
     const move = createMoveState(vec3(-35, 0, -34));
     practice.shield = 50;
     game.step(move, 0, TICK_DT);
-    expect(game.you.health).toBe(175);
+    expect(game.you.health).toBe(150);
     const bot = [...game.match.players.values()].find((p) => p.isBot)!;
     const golden = practice.pickups.find((p) => p.kind === 'golden')!;
     bot.move.position = { ...golden.position };
@@ -168,7 +168,7 @@ describe('skirmish', () => {
     const shot = fireShot(practice, [], vec3(0, 0.8, 28), vec3(0, 0, -1), vec3(0, 0, 28), createRng(1), 0, game.targets());
     game.applyShot(shot);
     expect(bot.alive).toBe(false);
-    expect(practice.health).toBe(125);
+    expect(practice.health).toBe(100);
   });
 
   it.each(SCRAPYARD.ladders.map((l) => l.id))('climbs up and down ladder %s', (id) => {
@@ -215,7 +215,7 @@ describe('skirmish', () => {
     expect([swung, struck > 0]).toEqual([true, true]);
   });
 
-  it.each([['easy', 4], ['normal', 6], ['hard', 9]] as const)('does less damage to people than to bots on %s', (difficulty, expected) => {
+  it.each([['easy', 10], ['normal', 12], ['hard', 15]] as const)('does less damage to people than to bots on %s', (difficulty, expected) => {
     const { game } = start(difficulty, 2);
     const [first, second] = [...game.match.players.values()].filter((p) => p.isBot);
     game.you.protection = second!.protection = 0;

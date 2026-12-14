@@ -6,6 +6,9 @@ import {
   PASS_REWARDS,
   PREMIUM,
   PREMIUM_REWARDS,
+  SEASON,
+  SEASONS,
+  startSeason,
   BUNDLES,
   buyPremium,
   WEAPONS,
@@ -124,7 +127,7 @@ describe('loadouts', () => {
     expect(LOADOUT_OPTIONS.map((o) => o.length)).toEqual([13, 4]);
     expect(Object.keys(WEAPONS)).toHaveLength(17);
     // The RPGs (rocket, cluster) fire projectiles, so they have no hits-to-kill.
-    expect(LOADOUT_OPTIONS.flat().filter((id) => WEAPONS[id].category !== 'rpg').map((id) => hitsToKill(WEAPONS[id]))).toEqual([16, 21, 2, 3, 16, 14, 16, 6, 18, 8, 25, 7, 4, 2, 12]);
+    expect(LOADOUT_OPTIONS.flat().filter((id) => WEAPONS[id].category !== 'rpg').map((id) => hitsToKill(WEAPONS[id]))).toEqual([9, 13, 2, 2, 8, 9, 10, 4, 10, 4, 15, 4, 3, 2, 8]);
   });
 
   it('repairs a loadout that does not fit', () => {
@@ -165,5 +168,32 @@ describe('emotes', () => {
     const lines = COSMETICS.filter((c) => c.type === 'emote').map((c) => c.name);
     expect(new Set(lines).size).toBe(lines.length);
     for (const line of lines) expect(line.length).toBeLessThanOrEqual(14);
+  });
+});
+
+describe('seasons', () => {
+  it('files the old season away, collecting what was earned and not yet taken', () => {
+    const w = createWallet();
+    w.season = 1;
+    w.claimedLevels = [1];
+    const coins = w.coins;
+    // Tier 5 of Season 1's free track is XP.
+    expect(startSeason(w, 5)).toBe(250);
+    expect(w.season).toBe(SEASON.number);
+    expect(w.past).toEqual([{ season: 1, claimedLevels: [1, 2, 3, 4, 5], premium: false, claimedPremium: [] }]);
+    expect([w.claimedLevels, w.claimedPremium, w.premium]).toEqual([[], [], false]);
+    // Tier 1 was taken already, so only tier 3 pays coins now.
+    expect(w.coins).toBe(coins + 100);
+    expect(owns(w, 'skin:rust-bucket')).toBe(true);
+    expect(startSeason(w, 25)).toBe(0);
+    expect(w.past).toHaveLength(1);
+  });
+
+  it('gives every season 25 tiers a track, all of them real', () => {
+    for (const season of SEASONS) {
+      expect([season.free.length, season.premium.length]).toEqual([25, 25]);
+      for (const reward of [...season.free, ...season.premium]) if (reward.kind === 'item') expect(cosmetic(reward.id), reward.id).toBeDefined();
+      for (const id of season.instant) expect(cosmetic(id), id).toBeDefined();
+    }
   });
 });

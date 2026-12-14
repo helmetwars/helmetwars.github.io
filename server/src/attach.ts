@@ -2,6 +2,7 @@ import { NET, type ClientMessage } from '@helmet-wars/shared';
 import { randomInt } from 'node:crypto';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import { WebSocket, WebSocketServer } from 'ws';
+import { LIMITS, Seats, addressOf, originAllowed } from './guard';
 import { httpRooms } from './http';
 import { Rooms, STEP_MS, type Connection } from './rooms';
 
@@ -20,11 +21,18 @@ export function attachRooms(web: Server): { rooms: Rooms; handle(request: Incomi
   const sockets = new WebSocketServer({ noServer: true, maxPayload: 4096 });
   const alive = new Map<WebSocket, boolean>();
 
-  const polled = httpRooms(rooms, () => polled.count + sockets.clients.size < MAX_CONNECTIONS);
+  const seats = new Seats();
+  const polled = httpRooms(rooms, () => polled.count + sockets.clients.size < MAX_CONNECTIONS, seats);
 
-  sockets.on('connection', (socket) => {
+  sockets.on('connection', (socket, request) => {
     if (sockets.clients.size + polled.count > MAX_CONNECTIONS) return socket.close(1013, 'busy');
+    const address = addressOf(request);
+    if (!seats.take(address)) return socket.close(1013, 'too many');
+    const idle = setTimeout(() => {
+      if (!rooms.holds(connection)) socket.close(1000, 'idle');
+    }, LIMITS.roomlessMs);
     const connection: Connection = {
+      address,
       send: (message) => {
         if (socket.readyState !== WebSocket.OPEN) return;
         // A line that has stalled completely is dropped rather than buffered without end.
@@ -53,6 +61,8 @@ export function attachRooms(web: Server): { rooms: Rooms; handle(request: Incomi
     socket.on('error', () => socket.terminate());
     socket.on('close', () => {
       alive.delete(socket);
+      clearTimeout(idle);
+      seats.free(address);
       rooms.drop(connection);
     });
   });
@@ -60,6 +70,7 @@ export function attachRooms(web: Server): { rooms: Rooms; handle(request: Incomi
   // Only the game's path is ours: other upgrades (such as the development page's own) pass by.
   const upgrade = (request: IncomingMessage, socket: unknown, head: unknown) => {
     if (new URL(request.url ?? '/', 'http://localhost').pathname !== NET.path) return;
+    if (!originAllowed(request)) return (socket as { destroy(): void }).destroy();
     sockets.handleUpgrade(request, socket, head, (client) => sockets.emit('connection', client, request));
   };
   web.on('upgrade', upgrade);

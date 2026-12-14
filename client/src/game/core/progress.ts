@@ -19,6 +19,8 @@ import {
   type Track,
   type Wallet,
   type WeaponId,
+  SEASON,
+  startSeason,
 } from '@helmet-wars/shared';
 import type { MatchResult } from './Game';
 
@@ -55,6 +57,10 @@ export interface Profile {
   };
   /** XP beyond what activities give: pass rewards and the premium bonus. */
   bonusXp: number;
+  /** Your total XP when the season you are in began: pass tiers are counted from there. */
+  seasonStart: number;
+  /** When a daily reward was last taken, so a clock set back cannot take it again. */
+  claimedAt: number;
   /** Newest first. */
   history: MatchRecord[];
 }
@@ -70,6 +76,8 @@ const fresh = (): Profile => ({
   combat: { deaths: 0, shots: 0, hits: 0, weaponKills: {}, bestStreak: 0, winStreak: 0, bestWinStreak: 0, bestAccuracy: 0 },
   history: [],
   bonusXp: 0,
+  seasonStart: 0,
+  claimedAt: 0,
 });
 
 export function loadProfile(): Profile {
@@ -84,7 +92,17 @@ export function loadProfile(): Profile {
       combat: { ...base.combat, ...saved.combat },
       history: Array.isArray(saved.history) ? saved.history : [],
       bonusXp: Number(saved.bonusXp) || 0,
+      seasonStart: Number(saved.seasonStart) || 0,
+      claimedAt: Number(saved.claimedAt) || 0,
     };
+    // A save from before seasons were numbered is a Season 1 save.
+    if (saved.wallet) profile.wallet.season = saved.wallet.season ?? 1;
+    if (profile.wallet.season < SEASON.number) {
+      // XP rewards of the old season count before the new one starts.
+      profile.bonusXp += startSeason(profile.wallet, levelOf(profile).level);
+      profile.seasonStart = xpOf(profile);
+      localStorage.setItem(KEY, JSON.stringify(profile));
+    }
     // Daily counts start over each day.
     if (profile.day !== today()) Object.assign(profile, { day: today(), daily: none() });
     return profile;
@@ -152,17 +170,31 @@ export const grantItem = (id: string) =>
 
 export const claimPass = (level: number, track: Track) =>
   update((p) => {
-    if (!claimLevel(p.wallet, level, levelOf(p).level, track)) return;
+    if (!claimLevel(p.wallet, level, tierOf(p).level, track)) return;
     const reward = (track === 'free' ? PASS_REWARDS : PREMIUM_REWARDS)[level - 1]!;
     if (reward.kind === 'xp') p.bonusXp += reward.amount;
   });
 export const exchangeCurrency = (id: string) => update((p) => void exchange(p.wallet, id));
-export const claimDailyGift = () => update((p) => void claimGift(p.wallet, p.day));
-export const unlockPremium = () => update((p) => void buyPremium(p.wallet));
-export const claimDaily = (id: Activity) => update((p) => void claimQuest(p.wallet, id, p.daily, p.day));
+/** Room for a clock that is corrected by a few minutes. */
+const CLOCK_SLACK_MS = 10 * 60_000;
 
-export function levelOf(p: Profile): { level: number; xp: number } {
-  const played = (Object.keys(ACTIVITY_PAY) as Activity[]).reduce((sum, a) => sum + p.totals[a] * ACTIVITY_PAY[a].xp, 0);
-  const total = played + p.bonusXp;
-  return { level: 1 + Math.floor(total / XP_PER_LEVEL), xp: total % XP_PER_LEVEL };
+/** Takes a daily reward, unless the clock has been turned back since the last one. */
+function daily(p: Profile, take: () => boolean): void {
+  const now = Date.now();
+  if (now < p.claimedAt - CLOCK_SLACK_MS) return;
+  if (take()) p.claimedAt = now;
 }
+
+export const claimDailyGift = () => update((p) => daily(p, () => claimGift(p.wallet, p.day)));
+export const unlockPremium = () => update((p) => void buyPremium(p.wallet));
+export const claimDaily = (id: Activity) => update((p) => daily(p, () => claimQuest(p.wallet, id, p.daily, p.day)));
+
+const xpOf = (p: Profile) => (Object.keys(ACTIVITY_PAY) as Activity[]).reduce((sum, a) => sum + p.totals[a] * ACTIVITY_PAY[a].xp, 0) + p.bonusXp;
+
+const levelFor = (total: number) => ({ level: 1 + Math.floor(total / XP_PER_LEVEL), xp: total % XP_PER_LEVEL });
+
+/** Your player level, over everything you have ever done. */
+export const levelOf = (p: Profile): { level: number; xp: number } => levelFor(xpOf(p));
+
+/** Your battle pass tier: counted from the start of this season. */
+export const tierOf = (p: Profile): { level: number; xp: number } => levelFor(Math.max(0, xpOf(p) - p.seasonStart));

@@ -1,3 +1,4 @@
+import { loadSaveCode, makeSaveCode, readSaveCode } from '../../game/core/saveCode';
 import { TUNABLE_MOVEMENT, tuneMovement } from '@helmet-wars/shared';
 import { useEffect, useState } from 'react';
 import { DEFAULT_SETTINGS, type Quality, type Settings } from '../../game/core/settings';
@@ -10,7 +11,7 @@ type Section = 'controls' | 'audio' | 'graphics' | 'access' | 'account';
 
 export const CONTROLS: [string, string][] = [
   ['Move (runs forward)', 'W A S D'], ['Aim (hold)', 'Shift / right click'], ['Jump', 'Space'], ['Slide / hold breath', 'C / Ctrl'], ['Shoot', 'Left click / F'],
-  ['Scope zoom', 'Wheel'], ['Weapons', '1 · 2 · wheel'], ['Tool swing', 'V'], ['Helmet ability', 'X'], ['Emote', 'B'], ['Reload', 'R'],
+  ['Scope zoom', 'Wheel'], ['Weapons', '1 · 2 · wheel'], ['Tool swing', 'V'], ['Helmet ability', 'X'], ['Burn a stacked helmet', 'G'], ['Emote', 'B'], ['Reload', 'R'],
   ['Zipline', 'E'], ['Large map', 'M'], ['Change camera view', 'T'], ['Day / evening', 'L'], ['Pause', 'Esc'],
 ];
 
@@ -46,13 +47,13 @@ const BINDABLE: [string, string][] = [
   ['forward', 'Forward'], ['back', 'Back'], ['left', 'Left'], ['right', 'Right'], ['jump', 'Jump'], ['aim', 'Aim'],
   ['slide', 'Slide / hold breath'], ['interact', 'Interact / zipline'], ['fire', 'Shoot'], ['reload', 'Reload'],
   ['weapon1', 'Weapon 1'], ['weapon2', 'Weapon 2'], ['weapon3', 'Weapon 3'], ['grenade', 'Grenade'],
-  ['emote', 'Emote'], ['melee', 'Tool swing'], ['ability', 'Helmet ability'], ['decoy', 'Decoy'],
+  ['emote', 'Emote'], ['melee', 'Tool swing'], ['ability', 'Helmet ability'], ['decoy', 'Decoy'], ['burn', 'Burn a stacked helmet'],
 ];
 
 /** Pretty name for a key code, e.g. KeyW → W, Space → Space. */
 const KEY_NAMES: Record<string, string> = {
   ShiftLeft: 'Shift', ShiftRight: 'Shift', ControlLeft: 'Ctrl', ControlRight: 'Ctrl', AltLeft: 'Alt', AltRight: 'Alt',
-  Mouse0: 'Left click', Mouse1: 'Middle click', Mouse2: 'Right click',
+  Mouse0: 'Left click', Mouse1: 'Middle click', Mouse2: 'Right click', Mouse3: 'Mouse back', Mouse4: 'Mouse forward',
   ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→',
 };
 const keyName = (code: string) => KEY_NAMES[code] ?? code.replace(/^Key/, '').replace(/^Digit/, '').replace(/^Mouse(\d)/, 'Mouse $1');
@@ -71,8 +72,19 @@ export function Controls({ settings, change, resetKeys = true }: Props & { reset
       if (e.code !== 'Escape') change({ keys: { ...settings.keys, [listening]: [e.code] } });
       setListening(null);
     };
+    // The middle and side mouse buttons can be bound too.
+    const button = (e: MouseEvent) => {
+      if (e.button !== 1 && e.button < 3) return;
+      e.preventDefault();
+      change({ keys: { ...settings.keys, [listening]: [`Mouse${e.button}`] } });
+      setListening(null);
+    };
     window.addEventListener('keydown', key, true);
-    return () => window.removeEventListener('keydown', key, true);
+    window.addEventListener('mousedown', button, true);
+    return () => {
+      window.removeEventListener('keydown', key, true);
+      window.removeEventListener('mousedown', button, true);
+    };
   }, [listening, settings.keys, change]);
   return (
     <Panel icon="gamepad" title="Controls" className="controls">
@@ -153,6 +165,7 @@ export function Graphics({ settings, change }: Props) {
       </div>
       <Slider label="Brightness" value={settings.brightness} shown={`${Math.round(settings.brightness * 100)}%`} min={0.6} max={1.3} step={0.05} set={(brightness) => change({ brightness })} />
       <Toggle label="Fullscreen" on={!!document.fullscreenElement} set={(on) => void (on ? document.documentElement.requestFullscreen() : document.exitFullscreen()).catch(() => {})} />
+      <Slider label="HUD size" value={settings.hudScale} shown={`${Math.round(settings.hudScale * 100)}%`} min={0.8} max={1.2} step={0.05} set={(hudScale) => change({ hudScale })} />
       <Toggle label="FPS bar" on={settings.showFps} set={(showFps) => change({ showFps })} />
       <Toggle label="Shadows" on={settings.shadows} set={(shadows) => change({ shadows })} />
       <Toggle label="Lamp glow" on={settings.glow} set={(glow) => change({ glow })} />
@@ -181,7 +194,7 @@ function Accessibility({ settings, change }: Props) {
   return (
     <Panel icon="person" title="Accessibility">
       <Toggle label="Weapon sway while moving" on={settings.cameraShake} set={(cameraShake) => change({ cameraShake })} />
-      <Toggle label="Reduce menu motion" on={settings.reduceMotion} set={(reduceMotion) => change({ reduceMotion })} />
+      <Toggle label="Reduce motion" on={settings.reduceMotion} set={(reduceMotion) => change({ reduceMotion })} />
       <Toggle label="Show replays after an elimination" on={settings.replays} set={(replays) => change({ replays })} />
       <Toggle label="Show the emote button in matches" on={settings.emoteButton} set={(emoteButton) => change({ emoteButton })} />
       <Toggle label="Pick up dead helmets by walking over them" on={settings.autoPickHelmets} set={(autoPickHelmets) => change({ autoPickHelmets })} />
@@ -191,6 +204,41 @@ function Accessibility({ settings, change }: Props) {
         <Soon />
       </div>
     </Panel>
+  );
+}
+
+/** Move your progress to another browser with a line of text. */
+function SaveCode() {
+  const [code, setCode] = useState('');
+  const [note, setNote] = useState('');
+  const copy = () => {
+    const made = makeSaveCode();
+    setCode(made);
+    navigator.clipboard?.writeText(made).then(
+      () => setNote('Copied. Keep it somewhere safe.'),
+      () => setNote('Select the code and copy it.'),
+    );
+  };
+  const load = () => {
+    const found = readSaveCode(code);
+    if (!found) return setNote('That is not a whole save code.');
+    if (!window.confirm('Replace the progress and settings in this browser with the ones in this code?')) return;
+    loadSaveCode(found);
+    window.location.reload();
+  };
+  return (
+    <div className="save-code">
+      <div className="segment">
+        <button className="flat" onClick={copy}>
+          Copy save code
+        </button>
+        <button className="flat" disabled={!code.trim()} onClick={load}>
+          Load save code
+        </button>
+      </div>
+      <textarea aria-label="Save code" rows={3} placeholder="Paste a save code here to load it" value={code} onChange={(e) => setCode(e.target.value)} />
+      {note && <p className="note" role="status">{note}</p>}
+    </div>
   );
 }
 
@@ -205,6 +253,7 @@ function Account({ settings, change }: Props) {
         <Icon name="lock" /> Sign in <Soon />
       </button>
       <p className="note">There are no accounts yet. Everything is saved in this browser.</p>
+      <SaveCode />
     </Panel>
   );
 }

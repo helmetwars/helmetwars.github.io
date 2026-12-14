@@ -141,7 +141,7 @@ export function OnlinePage({ online, open, loading, blocked }: MenuProps) {
           </figcaption>
         </figure>
         <div className="panel options">
-          <Dropdown label="Mode" value={s.mode} off={!host} options={(['ffa', 'teams', 'hill', 'capture', 'boss', 'snipers', 'tools'] as const).map((id) => ({ id, name: MODES[id].name, note: MODES[id].note }))} pick={(mode) => set({ mode })} />
+          <Dropdown label="Mode" value={s.mode} off={!host} options={(['heist', 'ffa', 'teams', 'hill', 'capture', 'boss', 'snipers', 'tools'] as const).map((id) => ({ id, name: MODES[id].name, note: MODES[id].note }))} pick={(mode) => set({ mode })} />
           {teamMode && (
             <Dropdown label="Teams" value={String(sides)} off={!host} options={Array.from({ length: MAX_TEAMS - 1 }, (_, i) => String(i + 2)).map((n) => ({ id: n, name: `${n} teams` }))} pick={(n) => set({ teams: Number(n) })} />
           )}

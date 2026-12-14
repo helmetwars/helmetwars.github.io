@@ -1,4 +1,4 @@
-import { GRENADES, LOADOUT_OPTIONS, WEAPONS, cosmetic, killLabel, shotDamage, type GrenadeKind, type WeaponConfig, type WeaponId } from '@helmet-wars/shared';
+import { ABILITIES, GRENADES, HELMETS, LOADOUT_OPTIONS, SWAP_ABILITIES, WEAPONS, cosmetic, killLabel, shotDamage, type GrenadeKind, type WeaponConfig, type WeaponId } from '@helmet-wars/shared';
 import { useState } from 'react';
 import { Icon } from '../icons';
 import { Picture, type MenuProps } from './common';
@@ -24,12 +24,29 @@ function ratings(w: WeaponConfig): [string, number][] {
 export function ArmoryPage({ settings, change }: MenuProps) {
   const [filter, setFilter] = useState<(typeof FILTERS)[number][0]>('all');
   const paint = cosmetic(settings.wrap)?.paint;
+  const own = HELMETS[settings.helmet].ability;
+  const choices = ['' as const, ...SWAP_ABILITIES];
 
   return (
     <>
       <div className="armory-title">
         <h1 className="display">Armory</h1>
         <p className="display">All weapons available in Helmet Wars.</p>
+      </div>
+      <div className="ability-pick" role="radiogroup" aria-label="Ability on X">
+        <b className="display">
+          Ability <small>key X</small>
+        </b>
+        {choices.map((id) => {
+          const ability = ABILITIES[id || own];
+          return (
+            <button key={id || 'own'} role="radio" aria-checked={settings.ability === id} title={ability.note} onClick={() => change({ ability: id })}>
+              <span className="display">{ability.name}</span>
+              <small>{id ? 'New · Season 2' : `${HELMETS[settings.helmet].name}'s own`}</small>
+            </button>
+          );
+        })}
+        <p>{ABILITIES[settings.ability || own].note}</p>
       </div>
       <div className="filters" role="tablist">
         {FILTERS.map(([id, label]) => (

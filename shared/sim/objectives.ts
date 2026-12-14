@@ -1,4 +1,5 @@
-import { OBJECTIVES as O } from '../game-config/match';
+import { HEIST, OBJECTIVES as O } from '../game-config/match';
+import { warlordOf, type Compactor } from './heist';
 import type { HelmetId, Vec3 } from '../types';
 import { vec3 } from './math';
 import type { Match, MatchEvent, PlayerState } from './match';
@@ -31,6 +32,8 @@ export interface Objective {
   flags?: Flag[];
   /** Boss battle: who the boss is. */
   boss?: string | null;
+  /** Helmet Heist: where stacks are banked. */
+  compactor?: Compactor;
 }
 
 export type ObjectiveEvent = Extract<MatchEvent, { type: 'steal' | 'evolve' | 'objective' }>;
@@ -46,6 +49,7 @@ function ground(map: MapDefinition, x: number, z: number): Vec3 {
 
 export function createObjective(map: MapDefinition, rules: string | undefined): Objective {
   if (!map.nav.length) return {};
+  if (rules === 'heist') return { compactor: { position: ground(map, ...map.modeSpots.hill), open: 0, next: HEIST.firstAt } };
   if (rules === 'hill') return { hill: { position: ground(map, ...map.modeSpots.hill), holder: null } };
   if (rules === 'capture') {
     return {
@@ -60,18 +64,24 @@ export function createObjective(map: MapDefinition, rules: string | undefined): 
 
 /** Helmets on the ground: they fade, and whoever walks over one puts it on. */
 export function stepDrops(match: Match, dt: number, events: MatchEvent[]): void {
+  const heist = match.config.rules === 'heist';
   for (const drop of [...match.drops]) {
     drop.ttl -= dt;
     const taker =
       drop.ttl > 0
         ? [...match.players.values()].find(
             (p) =>
-              p.alive && p.id !== drop.owner && p.helmet !== drop.helmet && p.id !== match.objective.boss && near(p.move.position, drop.position, O.stealReach) &&
+              p.alive && p.id !== match.objective.boss && near(p.move.position, drop.position, O.stealReach) &&
+              // In a heist anything on the floor goes on your stack, your own included.
+              (heist ? p.stack.length < HEIST.maxStack : p.id !== drop.owner && p.helmet !== drop.helmet) &&
               // Auto-pick takes it on contact; with auto-pick off, you must press interact over it.
               (p.autoPick !== false || p.wantsPickup === true),
           )
         : undefined;
-    if (taker) {
+    if (taker && heist) {
+      taker.stack.push({ helmet: drop.helmet, owner: drop.owner });
+      events.push({ type: 'steal', playerId: taker.id, from: drop.owner, helmet: drop.helmet });
+    } else if (taker) {
       taker.helmet = drop.helmet;
       // The stolen ability is soon ready to try.
       taker.abilityWait = Math.min(taker.abilityWait, O.stolenWait);
@@ -154,8 +164,9 @@ function reset(flag: Flag): void {
 
 /** Where a bot should head to serve the objective, if there is one. */
 export function objectiveFor(match: Match, me: PlayerState): Vec3 | null {
-  const { hill, flags, boss } = match.objective;
+  const { hill, flags, boss, compactor } = match.objective;
   if (hill) return hill.position;
+  if (compactor) return heistGoal(match, me);
   if (flags && me.team !== null) {
     const mine = flags.find((f) => f.team === me.team)!;
     const theirs = flags.find((f) => f.team !== me.team)!;
@@ -165,4 +176,28 @@ export function objectiveFor(match: Match, me: PlayerState): Vec3 | null {
   }
   if (boss && me.id !== boss) return match.players.get(boss)?.move.position ?? null;
   return null;
+}
+
+/** How many helmets this one likes to carry before banking: its own temperament. */
+export function banksAt(id: string): number {
+  const [low, high] = HEIST.botBank;
+  return low + ([...id].reduce((sum, c) => sum + c.charCodeAt(0), 0) % (high - low + 1));
+}
+
+/** Whether a bot should be on the compactor, or making for it, right now. */
+export function wantsToBank(match: Match, me: PlayerState): boolean {
+  const compactor = match.objective.compactor;
+  if (!compactor || compactor.open <= 0 || !me.stack.length) return false;
+  // Late on, anything is worth saving.
+  return me.stack.length >= banksAt(me.id) || match.timeLeft < HEIST.every;
+}
+
+/** Bank when loaded, otherwise pick helmets up, otherwise go for the Warlord. */
+function heistGoal(match: Match, me: PlayerState): Vec3 | null {
+  if (wantsToBank(match, me)) return match.objective.compactor!.position;
+  const span = (at: Vec3) => Math.hypot(at.x - me.move.position.x, at.z - me.move.position.z);
+  const loose = [...match.drops].sort((a, b) => span(a.position) - span(b.position))[0];
+  if (loose && span(loose.position) < 30) return loose.position;
+  const warlord = warlordOf(match.players.values());
+  return warlord && warlord.id !== me.id ? warlord.move.position : null;
 }

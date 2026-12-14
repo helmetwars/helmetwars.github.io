@@ -47,9 +47,8 @@ await send('done', String(all.size));
 `,
 );
 
-rmSync(out, { recursive: true, force: true });
-mkdirSync(out, { recursive: true });
-const keys = [];
+// Held until Chrome is closed: a file written into client/ makes the dev server reload the page, which starts over.
+const pictures = new Map();
 const errors = [];
 let finish;
 const done = new Promise((resolve) => (finish = resolve));
@@ -61,8 +60,7 @@ const server = createServer((request, response) => {
     if (name === 'done') finish();
     else if (name === 'error') errors.push(body);
     else if (/^[a-z0-9]+$/.test(name) && body.startsWith('data:image/png;base64,')) {
-      writeFileSync(join(out, `${name}.png`), Buffer.from(body.slice(body.indexOf(',') + 1), 'base64'));
-      keys.push(name);
+      pictures.set(name, Buffer.from(body.slice(body.indexOf(',') + 1), 'base64'));
     }
     response.end();
   });
@@ -80,8 +78,14 @@ chrome.kill();
 server.close();
 rmSync(page, { force: true });
 rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
-writeFileSync(join(root, 'client/src/data/thumbs.json'), `${JSON.stringify(keys.sort(), null, 1)}\n`);
-console.log(`${keys.length} pictures written`);
+// A failed run leaves the pictures from the last good one in place.
+if (!errors.length) {
+  rmSync(out, { recursive: true, force: true });
+  mkdirSync(out, { recursive: true });
+  for (const [name, png] of pictures) writeFileSync(join(out, `${name}.png`), png);
+  writeFileSync(join(root, 'client/src/data/thumbs.json'), `${JSON.stringify([...pictures.keys()].sort(), null, 1)}\n`);
+  console.log(`${pictures.size} pictures written`);
+}
 if (errors.length) {
   console.error(errors.join('\n'));
   process.exitCode = 1;

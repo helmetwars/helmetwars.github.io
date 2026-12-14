@@ -32,6 +32,20 @@ async function wake(address: string): Promise<void> {
   await fetch(health, { cache: 'no-store', signal: AbortSignal.timeout(WAKE_MS) }).then((r) => r.body?.cancel(), () => {});
 }
 
+/** This browser's secret id, which keeps your online name yours. */
+function playerId(): string {
+  const fresh = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+  try {
+    const saved = localStorage.getItem('helmet-wars-player-id');
+    if (saved) return saved;
+    const id = fresh();
+    localStorage.setItem('helmet-wars-player-id', id);
+    return id;
+  } catch {
+    return fresh();
+  }
+}
+
 export interface SessionState {
   status: 'idle' | 'connecting' | 'lobby' | 'playing';
   room: RoomInfo | null;
@@ -39,6 +53,8 @@ export interface SessionState {
   error: string;
   /** The line dropped and your place is being taken back. */
   reconnecting: boolean;
+  /** Seconds until the server restarts, when it has said so. */
+  closing?: number;
 }
 
 const IDLE: SessionState = { status: 'idle', room: null, you: '', error: '', reconnecting: false };
@@ -63,6 +79,7 @@ export class Session {
   private token = '';
   private watch: ReturnType<typeof setInterval> | undefined;
   private heard = 0;
+  private countdown: ReturnType<typeof setInterval> | undefined;
 
   constructor(
     private readonly addresses: () => string[] = serverAddresses,
@@ -70,11 +87,11 @@ export class Session {
   ) {}
 
   create(profile: NetProfile): void {
-    void this.enter({ t: 'create', v: NET.version, profile });
+    void this.enter({ t: 'create', v: NET.version, id: playerId(), profile });
   }
 
   join(code: string, profile: NetProfile): void {
-    void this.enter({ t: 'join', v: NET.version, code: code.trim().toUpperCase(), profile });
+    void this.enter({ t: 'join', v: NET.version, id: playerId(), code: code.trim().toUpperCase(), profile });
   }
 
   /** Rooms with people in them that you can join, fullest first. Null when no server answered. */
@@ -122,6 +139,7 @@ export class Session {
 
   private drop(): void {
     clearInterval(this.watch);
+    clearInterval(this.countdown);
     if (this.pings) clearInterval(this.pings);
     this.link?.close();
     this.link = null;
@@ -225,7 +243,21 @@ export class Session {
     } else if (message.t === 'error') this.set({ error: message.message });
     else if (message.t === 'start') this.onStart(message);
     else if (message.t === 'state') this.onState(message);
+    else if (message.t === 'closing') this.closing(message.seconds);
     else if (message.t === 'pong') ping.ms = Math.max(0, Math.round(Date.now() - message.at));
+  }
+
+  /** Counts down to a server restart, then goes back to the menu while the line is still up. */
+  private closing(seconds: number): void {
+    clearInterval(this.countdown);
+    let left = Math.max(1, Math.round(seconds));
+    this.set({ closing: left });
+    this.countdown = setInterval(() => {
+      if (--left > 0) return this.set({ closing: left });
+      this.leave();
+      this.set({ error: 'The server restarted for an update. Start a new room in a minute.' });
+      this.onLost();
+    }, 1000);
   }
 
   /** Measures the connection every 2 seconds while it is open. */

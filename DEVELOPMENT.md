@@ -48,6 +48,25 @@ Last updated 2026-11-28. Phase 1 and the start of Phase 2 (Scrapyard environment
 
 - Crates rebuilt with separate boards, raised braces and corner plates; container doors and blaster sights redrawn.
 
+## Update plan, built locally on 2026-12-12 (not committed or published)
+
+Built from `UPDATE_PLAN.md`. Tests and type check pass; browser checks were at 1600x900 against bots.
+
+- **Damage (0e):** 100 health, 35 shield; weapon damage raised so automatic guns take a player down in about 0.8 s. Boss health ratio is unchanged, so the boss now dies faster.
+- **Hitbox and lag (0):** a sphere on the drawn helmet (`HITBOX`), 25 ticks of rewind, blended history, ping on screen. `NET.version` is 6.
+- **Fair bots (0f part 1):** slower, miss warning shots, at most two on one player, ease off after repeated deaths offline.
+- **Server (0g part):** origin check, per-address limits, idle close, name ownership in memory, shutdown warning. Restart the dev server to load it.
+- **Play screen (0e):** block health bar with drain, portrait cracks, ammo ticks, stacked damage numbers, HUD size setting.
+- **Saves and settings:** save codes, daily claims ignore a clock set back, tab mute, reduce motion covers camera sway and hit effects.
+- **Input and feel (0d part):** raw mouse, keyboard lock in fullscreen, close-tab question in matches, mouse buttons, controller and rumble, heartbeat and muffle, music dip on death, visor crack, dry click, fire cancels reload.
+- **Loading:** other helmets load after the menu (25.0 MB of models and pictures, 12.4 MB before the menu with the Striker helmet); only the chosen map is built at start.
+- **Install:** web manifest.
+- **Helmet Heist (phase 1):** `shared/sim/heist.ts`, numbers in `HEIST`. Stacks, scatter on elimination, compactor, banking (own helmet counts 2), burn (G), Warlord beam, bots gather and bank. Quick play starts it. `NET.version` is 7. Seen in one browser match against easy bots (compactor, a bot's stack, Warlord line); banking by a person, burning, and online Heist were not played. No burn button on touch screens. Rounds use your match length, not a fixed 8 minutes.
+
+**Not tested:** a real controller or rumble, touch screens with the new screen, 1280x720 and 1920x1080, fullscreen keyboard lock, installing the app, online play between two devices since these changes.
+
+**Still missing from 0d/0g:** recap card with damage dealt, loadout drawer, replay setting, payback icon, victim helmet on the kill banner, weapon icons in the feed, per-weapon shake, view transitions, gamepad menu navigation, smaller helmet files (needs a tool to be installed), touch layout editor, colour blind palettes, on-screen sound markers. Bots with rocket launchers still do no damage with them offline (older behaviour).
+
 ## Current game (2026-11-28)
 
 - Modes: Free for all (first to 20), Team battle (30), King of the Hill, Capture the Helmet, Boss battle, Sharpshooters (teams, Longshot only), Tool brawl (no guns), and a custom room. The game picks your side (or the one you prefer on the Play page) and you can switch from the pause or elimination screen; the button shows only when the sides stay even or a bot can trade places. Easy, Normal, Hard bots. `shared/game-config/match.ts`.
@@ -166,8 +185,8 @@ The plan is `UPDATE_PLAN.md` (kept out of git because it lists security holes). 
 - **No 3D:** a card explains it, play buttons say "3D is blocked", and Home, Locker and Play show a flat helmet.
 - **Numbers and layout:** launchers no longer read "Infinity hits" (the rocket reads "2 blasts", its real damage), reused item names are unique, the Armory no longer overlaps, the third map is uncovered, and the FPS bar is off by default.
 - **Menus:** Skins tab in the Locker, one redeem box (Shop), one premium button, player patch notes on Versions (edit `client/src/data/versions.json` by hand).
-- **Checked:** type check, 449 tests and a client build. **No screen was looked at in a browser.**
-- **Not done:** the item pictures for no-3D are not rendered. With `npm run dev` running, `npm run thumbs` writes them to `client/public/thumbs` (uses Google Chrome); commit the result.
+- **Checked:** type check, 449 tests, a client build, and a look at the menus at 1600 x 900 in the desktop app's browser (3D blocked was faked). Not looked at: a match, the pause menu, the room pages, phones. That look found and fixed: Public play hidden behind the top bar, and the Locker tabs covering the Helmets heading.
+- **Item pictures:** 174 rendered into `client/public/thumbs` with `npm run thumbs` (needs `npm run dev` running; uses Google Chrome). Run it again after adding or recolouring an item.
 - **Owner to decide:** an Online and a Practice leaderboard (audit design item 17); which slur spellings to add to `shared/names.ts`; whether Custom should also leave the Home screen.
 
 ### Leaderboard lock (Phase 0g, 2026-12-12)
@@ -284,3 +303,16 @@ Hits to kill: Stinger 16 to 14. Tests updated in `tests/shop.test.ts`. Balance o
 
 Owner: ladders fail when approached from the side of the wall. Cause: a ladder only took hold within 0.75 m of its centre line, so walking at it from an angle ran into the wall. Now, beside a ladder (up to 2.5 m along the wall), walking toward it walks you along the wall to the front, then into the wall to climb. Airborne players on a ladder keep climbing. Only in front of the wall: on the roof, walking away from the wall does not count as walking at it. Changed in `shared/sim/movement.ts` (`ladderAlong`) and `shared/game-config/movement.ts` (`ladderAssistSide`). Test: `tests/ladder-approach.test.ts` (every 15 degrees within 60 degrees of the front, from 1.8 m). Left: starts about 1 m out at 70 to 75 degrees, right against a corner, still do not climb. Ridgeline has no ladders.
 
+
+## Season 2 "Cold Front", phones and menu polish (2026-12-13, localhost only, not committed)
+
+- Seasons live in `SEASONS` (`shared/game-config/cosmetics.ts`); the last one is running. A save from an older season is rolled over on load (`startSeason`): earned, uncollected tiers are collected, the season is filed in `wallet.past`, and pass tiers restart from `seasonStart`. Player level does not reset. No end date is set.
+- 24 new paint-only items, all Season 2 pass rewards. Season 1 pass-only items now show as past rewards in the Locker.
+- New abilities Mend, Rush and Leap, free on every helmet, chosen in the Armory. A stolen helmet still brings its own ability. Bots keep their helmet's ability. Values in `shared/game-config/abilities.ts` are first guesses and need play testing.
+- Protocol version 8: the server must be redeployed together with the client.
+- Phone layouts (`.stage.phone`), simplified after owner feedback: five tabs (Home, Play, Locker, Battle pass, More), a home screen with just the helmet and Quick play (quests appear when a reward is waiting), and less text elsewhere. Small desktop menu fixes.
+- Checked: tests, build, headless Chrome screenshots on desktop and emulated phones. Not checked: a real phone, an online match between two people with the new abilities, how the abilities feel.
+
+## Release (2026-12-13)
+
+The owner asked for the update to be released. The countdown to 2026-12-14 was removed first.

@@ -1,3 +1,4 @@
+import { LIMITS } from './guard';
 import { ensurePlayer, recordResults } from './leaderboard';
 import {
   Arena,
@@ -10,8 +11,10 @@ import {
   MODES,
   NET,
   MAPS,
+  isDefaultName,
   isFriendCode,
   isMapId,
+  isSwapAbility,
   TICK_DT,
   cleanLoadout,
   type ArenaEvent,
@@ -33,6 +36,8 @@ export interface Connection {
   send(message: ServerMessage): void;
   /** True while the line is too full to be worth adding a snapshot to. */
   congested(): boolean;
+  /** Where it comes from, for limits. Absent or '': not limited. */
+  address?: string;
 }
 
 /** Letters and digits that are hard to mistake for each other. */
@@ -83,6 +88,7 @@ export function cleanProfile(raw: unknown): NetProfile {
   return {
     name: name || 'Player',
     helmet: HELMET_IDS.includes(p.helmet!) && p.helmet !== 'overlord' ? p.helmet! : 'striker',
+    ability: isSwapAbility(p.ability) ? p.ability : '',
     skin: item(p.skin, 'skin'),
     wrap: item(p.wrap, 'wrap'),
     tool: item(p.tool, 'tool'),
@@ -109,6 +115,11 @@ export class Rooms {
   private readonly rooms = new Map<string, Room>();
   private readonly where = new Map<Connection, { room: Room; member: Member }>();
   private nextId = 1;
+  /** Which secret id each name belongs to. Forgotten when the server restarts. */
+  private readonly owners = new Map<string, string>();
+  /** When each address made its recent rooms, in ticks. */
+  private readonly made = new Map<string, number[]>();
+  private ticks = 0;
 
   constructor(private readonly random: (max: number) => number) {}
 
@@ -116,11 +127,42 @@ export class Rooms {
     return this.rooms.size;
   }
 
+  /** Whether this connection has a place in a room. */
+  holds(connection: Connection): boolean {
+    return this.where.has(connection);
+  }
+
+  /** Tells everyone the server is about to stop. */
+  closing(seconds: number): void {
+    for (const room of this.rooms.values()) for (const member of room.members.values()) member.connection.send({ t: 'closing', seconds });
+  }
+
+  /** True if the name is free for this id. The first id to use a name keeps it. */
+  private claim(name: string, id: unknown): boolean {
+    if (isDefaultName(name) || typeof id !== 'string' || !/^[0-9a-f]{32}$/.test(id)) return true;
+    const key = name.toLowerCase();
+    const owner = this.owners.get(key);
+    if (owner === undefined && this.owners.size < 20_000) this.owners.set(key, id);
+    return owner === undefined || owner === id;
+  }
+
+  private tooManyRooms(address: string | undefined): boolean {
+    if (!address) return false;
+    const minute = Math.round(60 / TICK_DT);
+    const recent = (this.made.get(address) ?? []).filter((at) => this.ticks - at < minute);
+    const over = recent.length >= LIMITS.roomsPerMinute;
+    if (!over) recent.push(this.ticks);
+    this.made.set(address, recent);
+    return over;
+  }
+
   receive(connection: Connection, message: ClientMessage): void {
     if (!message || typeof message !== 'object') return;
     if (message.t === 'create' || message.t === 'join') {
       if (message.v !== NET.version) return connection.send({ t: 'error', message: 'Your game is out of date. Reload the page.' });
       this.leave(connection);
+      if (!this.claim(cleanProfile(message.profile).name, message.id)) return connection.send({ t: 'error', message: 'Another player is using that name. Change yours in Career.' });
+      if (message.t === 'create' && this.tooManyRooms(connection.address)) return connection.send({ t: 'error', message: 'Too many new rooms. Try again in a minute.' });
       if (message.t === 'create') this.create(connection, message.profile, message.friend);
       else this.join(connection, String(message.code ?? ''), message.profile, message.friend);
       return;
@@ -153,11 +195,14 @@ export class Rooms {
     } else if (message.t === 'switch') room.arena?.switchTeam(member.id);
     else if (message.t === 'emote') room.arena?.emote(member.id, String(message.emote));
     else if (message.t === 'deploy') {
-      const { helmet, tool } = cleanProfile({ ...member.profile, helmet: message.helmet, tool: message.tool });
-      room.arena?.deploy(member.id, Array.isArray(message.loadout) ? message.loadout : [], helmet, tool);
+      const { helmet, tool, ability } = cleanProfile({ ...member.profile, helmet: message.helmet, tool: message.tool, ability: message.ability });
+      room.arena?.deploy(member.id, Array.isArray(message.loadout) ? message.loadout : [], helmet, tool, ability);
     }
     else if (message.t === 'profile') {
-      member.profile = cleanProfile(message.profile);
+      const profile = cleanProfile(message.profile);
+      // A new name is taken only if nobody else holds it.
+      if (profile.name !== member.profile.name && this.owners.has(profile.name.toLowerCase())) profile.name = member.profile.name;
+      member.profile = profile;
       if (!room.arena) this.announce(room);
     } else if (message.t === 'settings') {
       if (member.id !== room.hostId || room.arena) return;
@@ -213,6 +258,7 @@ export class Rooms {
 
   /** Advances every running match by one tick. */
   step(): void {
+    this.ticks++;
     for (const room of this.rooms.values()) {
       for (const member of [...room.members.values()]) if (member.away && --member.away === 0) this.remove(room, member);
       if (!room.members.size) continue;

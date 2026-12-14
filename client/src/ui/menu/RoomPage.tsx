@@ -70,7 +70,7 @@ export function RoomPage({ settings, change, open, loading, blocked, play }: Men
           </figcaption>
         </figure>
         <div className="panel options">
-          <Dropdown label="Mode" value={mode} options={(['ffa', 'teams', 'hill', 'capture', 'boss', 'snipers', 'tools'] as const).map((id) => ({ id: id as ModeId, name: MODES[id].name, note: MODES[id].note }))} pick={(mode) => change({ mode })} />
+          <Dropdown label="Mode" value={mode} options={(['heist', 'ffa', 'teams', 'hill', 'capture', 'boss', 'snipers', 'tools'] as const).map((id) => ({ id: id as ModeId, name: MODES[id].name, note: MODES[id].note }))} pick={(mode) => change({ mode })} />
           {MAP_IDS.length > 1 && <Dropdown label="Map" value={settings.map} options={MAP_IDS.map((id) => ({ id, name: MAPS[id].name, note: MAP_NOTES[id] }))} pick={(map) => change({ map })} />}
           <BotChoice count={bots.length} least={teamMode ? 1 : 0} most={7} pick={(bots) => change({ bots })} />
           <Dropdown label="Bot difficulty" value={settings.difficulty} off={bots.length === 0} options={(Object.keys(DIFFICULTIES) as DifficultyId[]).map((id) => ({ id, name: DIFFICULTIES[id].name }))} pick={(difficulty) => change({ difficulty })} />

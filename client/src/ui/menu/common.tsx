@@ -1,4 +1,4 @@
-import { WEAPONS, type NetProfile, cosmetic, owns, type Cosmetic, type Reward, type Wallet, type WeaponId } from '@helmet-wars/shared';
+import { SEASON, WEAPONS, type NetProfile, cosmetic, owns, type Cosmetic, type Reward, type Wallet, type WeaponId } from '@helmet-wars/shared';
 import type { CSSProperties, ReactNode } from 'react';
 import type { Look as GameLook } from '../../game/core/Game';
 import type { Session, SessionState } from '../../game/networking/session';
@@ -221,8 +221,11 @@ export function unequip(settings: Settings, item: Cosmetic): Partial<Settings> {
   return { wrap: '' };
 }
 
-export function sourceOf(item: Cosmetic): 'shop' | 'pass' {
-  return item.price ? 'shop' : 'pass';
+/** Where a locked item comes from now. 'ended': only an earlier season's pass gave it. */
+export function sourceOf(item: Cosmetic): 'shop' | 'pass' | 'ended' {
+  if (item.price) return 'shop';
+  const running = [...SEASON.free, ...SEASON.premium].some((r) => r.kind === 'item' && r.id === item.id) || SEASON.instant.includes(item.id);
+  return running ? 'pass' : 'ended';
 }
 
 export const canAfford = (wallet: Wallet, price: { currency: 'coins' | 'gems'; amount: number }) => wallet[price.currency] >= price.amount;

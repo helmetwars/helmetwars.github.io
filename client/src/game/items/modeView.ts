@@ -1,4 +1,4 @@
-import { OBJECTIVES, type HelmetId, type Match } from '@helmet-wars/shared';
+import { HEIST, OBJECTIVES, warlordOf, type HelmetId, type Match } from '@helmet-wars/shared';
 import * as THREE from 'three';
 import { loadHelmet } from '../player/helmet';
 import { SIDE_COLORS } from '../core/teams';
@@ -45,7 +45,75 @@ export class ModeView {
   private flags: ReturnType<typeof trophy>[] = [];
   private bases: THREE.Group[] = [];
   private hill: THREE.Group | null = null;
+  private compactor: THREE.Group | null = null;
+  private beam: THREE.Mesh | null = null;
+  /** Helmet Heist towers, by player. `key` is what is in them. */
+  private readonly towers = new Map<string, { root: THREE.Group; key: string }>();
   private clock = 0;
+
+  /** The stack over someone's head: drawn only, so it changes nothing about hitting them. */
+  private tower(id: string, helmets: HelmetId[]): THREE.Group {
+    const key = helmets.join();
+    let tower = this.towers.get(id);
+    if (tower?.key === key) return tower.root;
+    if (tower) this.group.remove(tower.root);
+    const root = new THREE.Group();
+    helmets.forEach((helmet, i) => {
+      loadHelmet(helmet).then(
+        (model) => {
+          const copy = model.clone();
+          copy.scale.setScalar(0.42);
+          copy.position.y = i * 0.46;
+          root.add(copy);
+        },
+        (error) => console.warn(`Could not load the ${helmet} helmet:`, error),
+      );
+    });
+    this.towers.set(id, (tower = { root, key }));
+    this.group.add(root);
+    return root;
+  }
+
+  private heist(match: Match | null, you: string): void {
+    const compactor = match?.objective.compactor;
+    if (compactor) {
+      if (!this.compactor) this.group.add((this.compactor = marker(HEIST.radius, 14, '#4dff7a')));
+      this.compactor.position.set(compactor.position.x, compactor.position.y, compactor.position.z);
+      this.compactor.visible = compactor.open > 0;
+    } else if (this.compactor) {
+      this.group.remove(this.compactor);
+      this.compactor = null;
+    }
+    const warlord = compactor ? warlordOf(match!.players.values()) : null;
+    if (warlord && warlord.id !== you) {
+      if (!this.beam) {
+        this.beam = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 30, 12, 1, true), glow('#ffd447', 0.35));
+        this.group.add(this.beam);
+      }
+      this.beam.visible = true;
+      this.beam.position.set(warlord.move.position.x, warlord.move.position.y + 17, warlord.move.position.z);
+    } else if (this.beam) this.beam.visible = false;
+    const shown = new Set<string>();
+    for (const p of compactor ? match!.players.values() : []) {
+      // Your own stack is shown on screen instead, and a cloaked player keeps theirs hidden.
+      if (p.id === you || !p.alive || p.cloak > 0 || !p.stack.length) continue;
+      shown.add(p.id);
+      const root = this.tower(p.id, p.stack.map((s) => s.helmet));
+      root.position.set(p.move.position.x, p.move.position.y + 2, p.move.position.z);
+      // It sways as they go.
+      root.rotation.z = Math.sin(this.clock * 3 + p.stack.length) * 0.05;
+      root.rotation.y = p.yaw;
+      root.visible = true;
+    }
+    for (const [id, tower] of this.towers) {
+      if (shown.has(id)) continue;
+      tower.root.visible = false;
+      if (!match?.players.has(id)) {
+        this.group.remove(tower.root);
+        this.towers.delete(id);
+      }
+    }
+  }
 
   sync(match: Match | null, you: string, dt: number): void {
     this.clock += dt;
@@ -70,6 +138,7 @@ export class ModeView {
       this.group.remove(view.root);
       this.drops.delete(id);
     }
+    this.heist(match, you);
     const hill = match?.objective.hill;
     if (hill) {
       if (!this.hill) this.group.add((this.hill = marker(OBJECTIVES.hillRadius, 3.2, '#ffffff')));

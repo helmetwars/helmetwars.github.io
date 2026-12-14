@@ -29,6 +29,8 @@ const MUSIC_RATE = 32000;
 
 export class Sound {
   private context: AudioContext | null = null;
+  /** Muffles the game's sounds when you are hurt; wide open otherwise. */
+  private air!: BiquadFilterNode;
   private master!: GainNode;
   private effects!: GainNode;
   private tunes!: GainNode;
@@ -75,8 +77,13 @@ export class Sound {
     room.buffer = this.roomOf(c);
     const wet = c.createGain();
     wet.gain.value = 0.22;
-    this.effects.connect(room).connect(wet).connect(this.master);
     this.tunes.connect(this.master);
+    this.air = c.createBiquadFilter();
+    this.air.type = 'lowpass';
+    this.air.frequency.value = 20000;
+    this.effects.disconnect();
+    this.effects.connect(this.air).connect(this.master);
+    this.effects.connect(room).connect(wet).connect(this.master);
     this.master.connect(squash).connect(c.destination);
     this.set(this.volumes);
     this.play();
@@ -117,13 +124,54 @@ export class Sound {
     if (!this.context) return;
     this.master.gain.value = volumes.master;
     this.effects.gain.value = volumes.effects;
-    this.tunes.gain.value = volumes.music * 0.75;
+    this.tunes.gain.value = volumes.music * 0.75 * (this.ducked ? 0.25 : 1);
     this.play();
   }
 
   /** Where you are and which way you face, for sounds in the world. */
   hear(at: Place, yaw: number): void {
     this.listener = { x: at.x, y: at.y, z: at.z, yaw };
+  }
+
+  private ducked = false;
+  private muffled = false;
+
+  /** Music falls back while you are down. */
+  duck(on: boolean): void {
+    if (on === this.ducked || !this.context) return;
+    this.ducked = on;
+    this.tunes.gain.setTargetAtTime(this.volumes.music * 0.75 * (on ? 0.25 : 1), this.context.currentTime, 0.12);
+  }
+
+  /** Everything sounds far off, as with your head ringing. */
+  muffle(on: boolean): void {
+    if (on === this.muffled || !this.context) return;
+    this.muffled = on;
+    this.air.frequency.setTargetAtTime(on ? 1100 : 20000, this.context.currentTime, 0.08);
+  }
+
+  /** Two soft low thumps. */
+  heartbeat(): void {
+    const c = this.context;
+    if (this.muted || !c || c.state !== 'running') return;
+    for (const [after, loud] of [[0, 0.5], [0.16, 0.34]] as const) {
+      const tone = c.createOscillator();
+      const gain = c.createGain();
+      const at = c.currentTime + after;
+      tone.frequency.setValueAtTime(68, at);
+      tone.frequency.exponentialRampToValueAtTime(40, at + 0.12);
+      gain.gain.setValueAtTime(loud, at);
+      gain.gain.exponentialRampToValueAtTime(0.001, at + 0.14);
+      // Past the muffling, so it stays clear.
+      tone.connect(gain).connect(this.master);
+      tone.start(at);
+      tone.stop(at + 0.15);
+    }
+  }
+
+  /** The click of a trigger on an empty gun. */
+  dry(): void {
+    this.foley('click', undefined, 0.8, 1.7, false);
   }
 
   mute(muted: boolean): void {
@@ -232,6 +280,11 @@ export class Sound {
 
   hurt(): void {
     this.foley('hurt');
+  }
+
+  /** A heavy hit on you: the hit take, dropped low so it reads as the helmet cracking. */
+  crack(): void {
+    this.foley('hit', undefined, 1.4, 0.55);
   }
 
   death(): void {

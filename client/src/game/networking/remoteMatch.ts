@@ -112,7 +112,7 @@ export class RemoteMatch {
     if (this.pending.length > 180) this.pending.shift();
     if (input.fire) this.firedAt = this.clock;
     if (input.ability) this.usedAt = this.clock;
-    this.session.send({ t: 'input', seq, seen: Math.floor(this.renderTick), input });
+    this.session.send({ t: 'input', seq, seen: this.renderTick, input });
   }
 
   switchTeam(): void {
@@ -123,8 +123,8 @@ export class RemoteMatch {
     this.session.send({ t: 'emote', emote });
   }
 
-  deploy(loadout: PracticeState['weapon']['loadout'], helmet: HelmetId, tool: string): void {
-    this.session.send({ t: 'deploy', loadout: [...loadout], helmet, tool });
+  deploy(loadout: PracticeState['weapon']['loadout'], helmet: HelmetId, tool: string, ability: string): void {
+    this.session.send({ t: 'deploy', loadout: [...loadout], helmet, tool, ability });
   }
 
   /** Takes in the news: updates the picture, your items and your position, and returns what happened. */
@@ -195,7 +195,9 @@ export class RemoteMatch {
     Object.assign(this.match.objective, objective);
     state.players.forEach((p, i) => {
       const player = this.match.players.get(this.name(p.id));
-      if (player) Object.assign(player, { points: state.points[i] ?? 0, vigor: p.vigor });
+      // Whose helmet is whose, with your server name turned back into "you".
+      const stack = (state.stacks?.[i] ?? []).map((s) => ({ helmet: s.helmet, owner: this.name(s.owner) }));
+      if (player) Object.assign(player, { points: state.points[i] ?? 0, vigor: p.vigor, stack, banking: state.banking?.[i] ?? 0 });
     });
   }
 
@@ -217,8 +219,11 @@ export class RemoteMatch {
     if (!mine) return;
     Object.assign(practice, {
       health: mine.health, shield: mine.shield, boosts: { ...mine.boosts }, overlord: mine.overlord,
-      carried: mine.carried, carriedKind: mine.carriedKind, slow: mine.slow,
+      carried: mine.carried, carriedKind: mine.carriedKind, slow: mine.slow, rush: mine.rush,
     });
+    // Which ability you carry is the server's say.
+    this.you.swap = mine.swap || undefined;
+    if (mine.swap) this.you.home = this.you.helmet;
     // Just after you use it, keep your own countdown until the server's news includes the use.
     if (this.clock - this.usedAt > 0.5 || mine.abilityWait > 0) this.you.abilityWait = mine.abilityWait;
     // Ammo is predicted while you shoot; the server's count is taken once things settle.

@@ -26,3 +26,13 @@ export function Fps({ name }: { name: string }) {
     </div>
   );
 }
+
+/** Ping alone, for online play with the FPS bar off. Nothing shows without a connection. */
+export function Ping() {
+  const [ms, setMs] = useState(ping.ms);
+  useEffect(() => {
+    const timer = setInterval(() => setMs(ping.ms), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return ms === null ? null : <p className="fps">{ms} ms</p>;
+}

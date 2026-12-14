@@ -1,6 +1,6 @@
-import { MAPS, LOADOUT_OPTIONS, MODES, WEAPONS, XP_PER_LEVEL, cosmetic, type WeaponId } from '@helmet-wars/shared';
+import { SEASON, MAPS, LOADOUT_OPTIONS, MODES, WEAPONS, XP_PER_LEVEL, cosmetic, type WeaponId } from '@helmet-wars/shared';
 import { useState } from 'react';
-import { levelOf } from '../../game/core/progress';
+import { levelOf, tierOf } from '../../game/core/progress';
 import { Icon, type IconName } from '../icons';
 import { Bar, Panel, Picture, Title, type MenuProps } from './common';
 
@@ -15,6 +15,7 @@ const ratio = (kills: number, deaths: number) => (kills / Math.max(1, deaths)).t
 
 export function CareerPage({ settings, change, profile, open }: MenuProps) {
   const { level, xp } = levelOf(profile);
+  const pass = tierOf(profile);
   const { combat, totals, history } = profile;
   const [editing, setEditing] = useState(false);
   const accuracy = combat.shots ? Math.round((combat.hits / combat.shots) * 100) : 0;
@@ -116,12 +117,12 @@ export function CareerPage({ settings, change, profile, open }: MenuProps) {
         ))}
       </Panel>
 
-      <Panel title="Progression" className="progression" action={<em>Season 1</em>}>
+      <Panel title="Progression" className="progression" action={<em>Season {SEASON.number}</em>}>
         <button onClick={() => open('pass')}>
           <Icon name="crown" />
           <span>
-            <b className="display">Battle pass · tier {level}</b>
-            <Bar value={xp} max={XP_PER_LEVEL} />
+            <b className="display">Battle pass · tier {pass.level}</b>
+            <Bar value={pass.xp} max={XP_PER_LEVEL} />
           </span>
           <Icon name="next" />
         </button>

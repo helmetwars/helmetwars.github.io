@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  Arena, HITBOX, MAPS, Skirmish, TICK_DT, boxBlocked, createPracticeState, destructibleSolid, emptyInput,
+  Arena, MAPS, Skirmish, TICK_DT, boxBlocked, createPracticeState, destructibleSolid, emptyInput,
   type MapDefinition, type ModeId, type Vec3,
 } from '../shared';
 
-const standing = (map: MapDefinition, p: Vec3) => !boxBlocked(map.solids, p.x, p.y + 0.31, p.z, HITBOX.halfWidth, 1.4);
+const standing = (map: MapDefinition, p: Vec3) => !boxBlocked(map.solids, p.x, p.y + 0.31, p.z, 0.45, 1.4);
 
 // Every map that exists, including any not yet released.
 describe.each(Object.keys(MAPS) as (keyof typeof MAPS)[])('the %s map', (id) => {

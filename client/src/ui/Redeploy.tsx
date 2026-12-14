@@ -162,7 +162,7 @@ export function Redeploy({ down, settings, change, deploy, leave, switchTeam, wa
             {helmets.map((item) => (
               <button key={item.id} aria-pressed={equipped(settings, item)} title={item.name} onClick={() => change(equip(settings, item))}>
                 <Picture look={{ helmet: item.helmet!, paint: cosmetic(settings.skins[item.helmet!] ?? '')?.paint }} />
-                <small>{ABILITIES[HELMETS[item.helmet!].ability].name}</small>
+                <small>{ABILITIES[settings.ability || HELMETS[item.helmet!].ability].name}</small>
               </button>
             ))}
           </div>

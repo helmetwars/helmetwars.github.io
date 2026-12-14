@@ -7,6 +7,9 @@ import { shard } from './shard';
 /** Screen area of the helmet portrait in CSS pixels from the bottom left. Matches .portrait in styles.css. */
 export const PORTRAIT = { left: 24, bottom: 24, size: 122 } as const;
 
+/** Your HUD size, shared by the picture drawn here and the frame around it. */
+export const hudScale = { value: 1 };
+
 /** A small live view of your own helmet, drawn over the game. */
 export class HelmetPortrait {
   private readonly scene = new THREE.Scene();
@@ -81,7 +84,9 @@ export class HelmetPortrait {
   }
 
   render(renderer: THREE.WebGLRenderer): void {
-    const { left, bottom, size } = PORTRAIT;
+    const left = PORTRAIT.left * hudScale.value;
+    const bottom = PORTRAIT.bottom * hudScale.value;
+    const size = PORTRAIT.size * hudScale.value;
     const full = renderer.getSize(new THREE.Vector2());
     renderer.setScissorTest(true);
     renderer.setScissor(left, bottom, size, size);

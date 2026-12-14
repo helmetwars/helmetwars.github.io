@@ -1,5 +1,5 @@
 import { XP_PER_LEVEL, cosmetic } from '@helmet-wars/shared';
-import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { levelOf } from '../../game/core/progress';
 import type { HeroPlace } from '../../game/player/menuHero';
 import { Coin, Icon, type IconName } from '../icons';
@@ -21,6 +21,9 @@ const TABS: [Tab, string, IconName][] = [
   ['home', 'Home', 'home'], ['play', 'Play', 'play'], ['armory', 'Armory', 'gun'], ['locker', 'Locker', 'helmet'], ['shop', 'Shop', 'shop'],
   ['pass', 'Battle pass', 'crown'], ['career', 'Career', 'career'], ['leaderboard', 'Leaderboard', 'people'], ['settings', 'Settings', 'settings'], ['versions', 'Versions', 'calendar'],
 ];
+
+/** On a phone the bar holds only these; everything else is one tap away under More. */
+const PHONE_TABS: Tab[] = ['home', 'play', 'locker', 'pass'];
 
 /** Where the floating helmet appears on each page. */
 const PLACES: Partial<Record<Tab, HeroPlace>> = {
@@ -60,6 +63,7 @@ export function Menu(props: MenuProps & { tab: Tab; place(place: HeroPlace | nul
   // Also after loading: on the first render the game does not exist yet.
   useEffect(() => place(hero ?? null), [hero, place, props.loading]);
   const current = tab === 'room' || tab === 'online' ? 'play' : tab;
+  const [more, setMore] = useState(false);
 
   return (
     <>
@@ -74,11 +78,23 @@ export function Menu(props: MenuProps & { tab: Tab; place(place: HeroPlace | nul
           <img src={`${import.meta.env.BASE_URL}ui/logo.png`} alt="Helmet Wars" draggable={false} />
         </button>
         {TABS.map(([id, label, icon]) => (
-          <button key={id} className="tab" aria-current={current === id} onClick={() => open(id)}>
+          <button
+            key={id}
+            className={PHONE_TABS.includes(id) ? 'tab' : 'tab extra'}
+            aria-current={!more && current === id}
+            onClick={() => {
+              setMore(false);
+              open(id);
+            }}
+          >
             <Icon name={icon} />
             {label}
           </button>
         ))}
+        <button className="tab more-tab" aria-expanded={more} aria-current={more || !PHONE_TABS.includes(current)} onClick={() => setMore(!more)}>
+          <Icon name="more" />
+          More
+        </button>
         <div className="wallet" title="Earned by playing. Nothing is sold for real money.">
           <span>
             <Coin /> {profile.wallet.coins.toLocaleString('en')}
@@ -102,6 +118,27 @@ export function Menu(props: MenuProps & { tab: Tab; place(place: HeroPlace | nul
           </span>
         </button>
       </nav>
+
+      {more && (
+        <div className="more-sheet" onClick={() => setMore(false)}>
+          <div>
+            {TABS.filter(([id]) => !PHONE_TABS.includes(id)).map(([id, label, icon]) => (
+              <button
+                key={id}
+                className="display"
+                aria-current={current === id}
+                onClick={() => {
+                  setMore(false);
+                  open(id);
+                }}
+              >
+                <Icon name={icon} />
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {hero && !props.blocked && <Turntable place={hero} drag={props.drag} />}
       {hero && props.blocked && (

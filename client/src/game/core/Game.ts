@@ -1,7 +1,12 @@
+import { Controller, connectedPad, rumble } from '../movement/gamepad';
+import { lockMouse } from './mouse';
 import {
   GRENADES,
   GRENADE_RULES,
   HEALTH_MODES,
+  HEIST,
+  stackValue,
+  warlordOf,
   ITEMS,
   ITEM_RULES,
   MOVEMENT,
@@ -33,8 +38,7 @@ import {
   lookDirection,
   practiceSpread,
   raycastWorld,
-  raycastSolid,
-  hitboxOf,
+  raycastHelmet,
   revive,
   stepGrenades,
   Skirmish,
@@ -66,6 +70,7 @@ import {
   type ZipRide,
   stepBody,
   abilityOf,
+  mend,
   ABILITIES,
   ABILITY_RULES,
   type AbilityId,
@@ -109,7 +114,7 @@ export interface HudState {
   /** Evolution of the weapon in hand; empty before the first. */
   evolved: string;
   /** What the mode asks of you right now, and the boss's remaining health from 0 to 1. */
-  goal: { text: string; boss?: { name: string; share: number } } | null;
+  goal: { text: string; boss?: { name: string; share: number }; heist?: HeistHud } | null;
   speed: number;
   stance: 'Standing' | 'Crouched' | 'Sliding' | 'Airborne' | 'Zipline';
   health: number;
@@ -164,6 +169,19 @@ export interface MapState {
   pickups: { x: number; z: number; kind: ItemKind }[];
   /** Players wearing the Overlord helmet. Only you until multiplayer exists. */
   holders: { name: string; x: number; z: number; seconds: number }[];
+  /** Places everyone is shown, such as the open compactor. */
+  rings: { x: number; z: number; color: string }[];
+}
+
+/** What Helmet Heist shows about you and the compactor. */
+export interface HeistHud {
+  carried: number;
+  value: number;
+  banked: number;
+  /** 0 to 1 while standing on the compactor. */
+  banking: number;
+  warlord: string | null;
+  to: { bearing: number; metres: number } | null;
 }
 
 export interface BattleState {
@@ -272,6 +290,8 @@ export interface ShotFeedback {
   /** Damage dealt to a crate or barrel. */
   damage: number;
   destroyed: boolean;
+  /** A critical hit on a player. */
+  crit?: boolean;
 }
 
 /** Seconds on the loadout screen before you may drop back in. */
@@ -279,6 +299,12 @@ export const REDEPLOY_DELAY = 3;
 /** The shortest time between drawn frames on Low: 30 a second. */
 const LOW_FRAME_MS = 1000 / 30;
 const YOU_REPLAY = 'replay:you';
+/** Damage above which a hit cracks as well as hurts. */
+const BIG_HIT = 25;
+/** The share of your health below which the heartbeat and red edges come on. */
+const LOW_HEALTH = 0.25;
+const HEARTBEAT_SECONDS = 0.85;
+const critHit = (events: readonly MatchEvent[]) => events.some((e) => e.type === 'damage' && e.victimId !== YOU && e.crit);
 
 /**
  * Offline practice on Scrapyard: one local player running the shared simulation. Online matches
@@ -297,7 +323,7 @@ export class Game {
   onView: (view: ViewId) => void = () => {};
   /** `angle` is where the attacker is, clockwise from straight ahead, in radians. */
   /** Every hit on you. The angle points at whoever hit you; null when no one in view did (self-damage). */
-  onHurt: (angle: number | null) => void = () => {};
+  onHurt: (angle: number | null, amount: number) => void = () => {};
   /** A match finished, or you left one. */
   onResult: (result: MatchResult) => void = () => {};
 
@@ -345,6 +371,11 @@ export class Game {
   /** Set while eliminated, with what did it. */
   private down = '';
   private downClock = 0;
+  private readonly controller = new Controller();
+  /** The controller's Start button. */
+  onPadPause: () => void = () => {};
+  private fallen = 0;
+  private beat = 0;
   private message = '';
   private readonly opponents = new Opponents();
   private battle: Skirmish | RemoteMatch | null = null;
@@ -605,7 +636,7 @@ export class Game {
     this.tutorial = null;
     this.battle = match
       ? new Skirmish(this.map, this.practice, {
-          mode: this.mode, difficulty, helmet, health, bots, name, seed: Date.now() >>> 0, loadout: this.settings.loadout,
+          mode: this.mode, difficulty, helmet, ability: this.settings.ability, health, bots, name, seed: Date.now() >>> 0, loadout: this.settings.loadout,
           minutes: this.settings.matchMinutes,
           helmetDrops: this.settings.helmetDrops,
           team: { auto: undefined, blue: 0, red: 1 }[this.settings.team],
@@ -645,7 +676,7 @@ export class Game {
   redeploy(): void {
     if (this.online) {
       // The server brings you back; you stand up when it says so.
-      this.online.deploy(this.settings.loadout, this.settings.helmet, this.settings.tool);
+      this.online.deploy(this.settings.loadout, this.settings.helmet, this.settings.tool, this.settings.ability);
       return;
     }
     revive(this.practice);
@@ -655,6 +686,7 @@ export class Game {
       const battle = this.battle as Skirmish;
       battle.you.chosen = [...this.settings.loadout];
       battle.you.helmet = battle.you.home = this.settings.helmet;
+      battle.you.swap = this.settings.ability || undefined;
       this.battle.match.deploy(YOU);
       battle.arm();
       this.arrive(this.battle.you.move.position, this.battle.you.yaw);
@@ -751,7 +783,7 @@ export class Game {
     this.setPixelRatio(settings.quality);
     this.renderer.shadowMap.enabled = settings.shadows;
     this.environment.sun.castShadow = settings.shadows;
-    this.gun.shake = settings.cameraShake;
+    this.gun.shake = settings.cameraShake && !settings.reduceMotion;
     this.hero.still = settings.reduceMotion;
     this.resize();
     this.light();
@@ -810,6 +842,7 @@ export class Game {
     const toss = this.input.pressed('grenade');
     if (toss && !this.down) this.did('grenade');
     const abilityPressed = this.input.pressed('ability');
+    const burnPressed = this.input.pressed('burn');
     const swingPressed = this.input.pressed('melee');
     const brawl = this.battle?.match.config.rules === 'tools';
     const wantsEmote = this.input.pressed('emote') || this.emoteRequest;
@@ -832,14 +865,28 @@ export class Game {
     this.practiceWait = Math.max(0, this.practiceWait - TICK_DT);
     // Online the server counts it down; this keeps the dial moving between its updates.
     if (this.online) this.online.you.abilityWait = Math.max(0, this.online.you.abilityWait - TICK_DT);
-    if (abilityPressed && !this.down) {
+    // Helmet Heist: spend the top stacked helmet on its ability.
+    let impulse: AbilityId | null = null;
+    const top = this.battle?.you.stack.at(-1);
+    if (burnPressed && !this.down && top) {
+      input.burn = true;
+      impulse = HELMETS[top.helmet].ability;
+      // Offline it happens now; online the server does it, and this only predicts the movement.
+      if (!this.online) {
+        const burned = (this.battle as Skirmish).burn();
+        if (burned) this.react([burned.event]);
+      }
+      this.say(`Burned the ${HELMETS[top.helmet].name} helmet: ${ABILITIES[impulse].name}`);
+    }
+    if (abilityPressed && !this.down && !impulse) {
       this.useAbility(input);
       this.did('ability');
     }
     if (!this.down) {
       const body = { move: this.move, zip: this.zip, zipJumpHeld: this.zipJumpHeld };
       const tuning = tuneMovement(this.battle ? {} : this.settings.movement);
-      const moved = stepBody(this.map, body, this.practice, input, interact, TICK_DT, tuning, this.ability());
+      if (impulse) input.ability = true;
+      const moved = stepBody(this.map, body, this.practice, input, interact, TICK_DT, tuning, impulse ?? this.ability());
       ({ move: this.move, zip: this.zip, zipJumpHeld: this.zipJumpHeld } = body);
       if (moved.rode) this.onActivity('rides');
       if (moved.move?.launched) {
@@ -892,6 +939,8 @@ export class Game {
     if (weapon.fired && !this.down && !brawl) this.fire(this.map.solids, input.ads);
     if (weapon.switched || weapon.reloadStarted) this.onHud(this.hud());
     if (weapon.switched) sound.switch();
+    if (weapon.dry && !this.down) sound.dry();
+    if (weapon.fired && !this.down) rumble('fire');
     if (weapon.fired && !this.down) this.did('shoot');
     if (weapon.reloadStarted) this.did('reload');
     if (weapon.switched) this.did('switch');
@@ -900,7 +949,7 @@ export class Game {
     if (this.online && !this.down) {
       const aim = this.aimDirection();
       this.online.send(
-        { ...input, aimYaw: Math.atan2(-aim.x, -aim.z), aimPitch: Math.asin(Math.max(-1, Math.min(1, aim.y))), interact, toss, melee: strike },
+        { ...input, ability: input.ability && !input.burn, aimYaw: Math.atan2(-aim.x, -aim.z), aimPitch: Math.asin(Math.max(-1, Math.min(1, aim.y))), interact, toss, melee: strike },
         this.move.position,
       );
     }
@@ -969,7 +1018,7 @@ export class Game {
     const from = vec3(camera.x + look.x * skip, camera.y + look.y * skip, camera.z + look.z * skip);
     let reach = raycastWorld([...this.map.solids, ...destructibleSolids(this.practice)], from, look, range)?.distance ?? range;
     for (const target of this.battle?.targets() ?? []) {
-      const hit = raycastSolid(from, look, hitboxOf(target), reach);
+      const hit = raycastHelmet(from, look, target, reach);
       if (hit) reach = hit.distance;
     }
     const to = new THREE.Vector3(from.x + look.x * reach - eye.x, from.y + look.y * reach - eye.y, from.z + look.z * reach - eye.z).normalize();
@@ -996,7 +1045,7 @@ export class Game {
 
   /** The ability of the helmet you went into this match with. */
   private ability(): AbilityId {
-    return abilityOf(this.battle?.you ?? { helmet: this.settings.helmet });
+    return abilityOf(this.battle?.you ?? { helmet: this.settings.helmet, swap: this.settings.ability || undefined });
   }
 
   private abilityWait(): number {
@@ -1014,7 +1063,11 @@ export class Game {
     } else if (this.battle) {
       const used = (this.battle as Skirmish).ability();
       if (used) this.react([used]);
-    } else this.practiceWait = ABILITIES[ability].cooldown;
+    } else {
+      this.practiceWait = ABILITIES[ability].cooldown;
+      if (ability === 'mend') mend(this.practice);
+      if (ability === 'rush') this.practice.rush = ABILITY_RULES.rushSeconds;
+    }
     // With a match running the event itself makes the noise.
     if (!this.battle || this.online) sound.ability(ability);
     this.say(ABILITIES[ability].name);
@@ -1038,7 +1091,7 @@ export class Game {
     if (!swing.victimId) return;
     const outcome = (this.battle as Skirmish).strike(swing.victimId);
     const dealt = outcome.reduce((sum, e) => sum + (e.type === 'damage' && e.victimId !== YOU ? e.amount : 0), 0);
-    if (dealt > 0) this.onHit({ damage: dealt, destroyed: outcome.some((e) => e.type === 'eliminated' && e.attackerId === YOU) });
+    if (dealt > 0) this.onHit({ damage: dealt, crit: critHit(outcome), destroyed: outcome.some((e) => e.type === 'eliminated' && e.attackerId === YOU) });
     this.react(outcome);
   }
 
@@ -1151,11 +1204,23 @@ export class Game {
       }
       if (event.type === 'steal') {
         const gained = HELMETS[event.helmet];
-        if (event.playerId === YOU) {
+        if (event.playerId === YOU && match.objective.compactor) {
+          sound.steal();
+          this.say(event.from === YOU ? 'Your own helmet back: it counts double' : `${gained.name} helmet on your stack`);
+          this.onActivity('pickups');
+        } else if (event.playerId === YOU) {
           sound.steal();
           this.say(`You stole the ${gained.name} helmet: ${ABILITIES[gained.ability].name} on X`);
           this.onActivity('pickups');
         } else if (event.from === YOU) this.say(`${name(event.playerId)} took your helmet`);
+      }
+      if (event.type === 'objective' && event.action === 'opened') {
+        this.say('The Scrap Compactor is open: bank your stack');
+        sound.objective(true);
+      }
+      if (event.type === 'objective' && event.action === 'banked') {
+        this.say(event.playerId === YOU ? 'Stack banked' : `${name(event.playerId)} banked a stack`);
+        sound.objective(event.playerId === YOU);
       }
       if (event.type === 'evolve' && event.playerId === YOU) {
         sound.evolve();
@@ -1175,7 +1240,7 @@ export class Game {
         const at = event.playerId === YOU ? this.move.position : match.players.get(event.playerId)?.move.position;
         // Online your own was already heard as you pressed the key.
         if (event.playerId !== YOU || !this.online) sound.ability(event.ability, event.playerId === YOU ? undefined : at);
-        const color = { dash: '#ffb347', shield: '#5cc8ff', cloak: '#b48cff', shock: '#35e0ff', boost: '#ff8a5c' }[event.ability];
+        const color = { dash: '#ffb347', shield: '#5cc8ff', cloak: '#b48cff', shock: '#35e0ff', boost: '#ff8a5c', mend: '#5cf08a', rush: '#ffe04a', leap: '#ff6fd0' }[event.ability];
         // Nothing is drawn in your own face: seen from inside, you get the sound of it in words.
         if (at && (event.playerId !== YOU || this.outside)) {
           if (event.ability === 'shock') this.items.shockBox(at, color, ABILITY_RULES.shockRadius);
@@ -1188,7 +1253,11 @@ export class Game {
         }
       }
       // Your own shots are drawn as you fire them.
-      if (event.type === 'shot' && event.playerId !== YOU) {
+      // A rocket launcher throws no bullets, so there is nothing to trace.
+      if (event.type === 'shot' && event.playerId !== YOU && !event.pellets.length) {
+        this.opponents.fire(event.playerId);
+        sound.shot(event.weapon, event.origin);
+      } else if (event.type === 'shot' && event.playerId !== YOU) {
         const shooter = match.players.get(event.playerId)!;
         const from = new THREE.Vector3().copy(event.origin);
         const first = new THREE.Vector3().copy(event.pellets[0]!.end);
@@ -1203,16 +1272,17 @@ export class Game {
         }
       } else if (event.type === 'damage' && this.online && event.attackerId === YOU && event.victimId !== YOU) {
         // Online, only the server knows whether you hit.
-        this.onHit({ damage: event.amount, destroyed: events.some((e) => e.type === 'eliminated' && e.victimId === event.victimId) });
+        this.onHit({ damage: event.amount, crit: event.crit, destroyed: events.some((e) => e.type === 'eliminated' && e.victimId === event.victimId) });
       } else if (event.type === 'damage' && event.victimId === YOU) {
         sound.hurt();
+        if (event.amount > BIG_HIT) sound.crack();
         // Online, the attacker is another player, so they count too: the screen flashes for every hit.
         const attacker = event.attackerId === YOU ? undefined : match.players.get(event.attackerId);
         if (attacker) {
           const dx = attacker.move.position.x - this.move.position.x;
           const dz = attacker.move.position.z - this.move.position.z;
-          this.onHurt(wrapAngle(this.input.yaw - Math.atan2(-dx, -dz)));
-        } else this.onHurt(null);
+          this.onHurt(wrapAngle(this.input.yaw - Math.atan2(-dx, -dz)), event.amount);
+        } else this.onHurt(null, event.amount);
       } else if (event.type === 'eliminated') {
         const yours = event.attackerId === YOU || event.victimId === YOU;
         const killer = event.attackerId ? name(event.attackerId) : name(event.victimId);
@@ -1229,6 +1299,7 @@ export class Game {
           this.multi = this.clock - this.lastKill < 4 ? this.multi + 1 : 1;
           this.lastKill = this.clock;
           sound.kill(streak);
+          rumble('kill');
           if (this.multi > 1 || streak === 3 || streak === 5 || streak === 8) sound.fanfare();
           this.onKill({ name: victim.name, weapon: event.weapon ? WEAPONS[event.weapon].name : event.melee ? 'Tool' : 'Blast', streak, multi: this.multi });
           if (event.weapon) this.tally.weaponKills[event.weapon] = (this.tally.weaponKills[event.weapon] ?? 0) + 1;
@@ -1311,7 +1382,7 @@ export class Game {
     let dealt = 0;
     for (const e of outcome) if (e.type === 'damage' && e.victimId !== YOU) dealt += e.amount;
     if (dealt > 0) {
-      this.onHit({ damage: dealt, destroyed: outcome.some((e) => e.type === 'eliminated' && e.attackerId === YOU) });
+      this.onHit({ damage: dealt, crit: critHit(outcome), destroyed: outcome.some((e) => e.type === 'eliminated' && e.attackerId === YOU) });
     } else if (shot.targetDamage > 0) {
       this.onHit({ damage: shot.targetDamage, destroyed: shot.events.some((e) => e.type === 'broken' || e.type === 'explosion') });
     }
@@ -1415,9 +1486,25 @@ export class Game {
     this.flashEl.style.opacity = String(opacity);
   }
 
+  /** Music dips while you are down; low health muffles the world and beats like a heart. */
+  private mixForHealth(dt: number): void {
+    const playing = !!this.battle && !this.menu && !this.battle.match.ended;
+    const low = playing && !this.down && this.practice.health <= ITEM_RULES.maxHealth * LOW_HEALTH;
+    this.fallen = playing && this.down ? this.fallen + dt : 0;
+    sound.duck(playing && !!this.down);
+    sound.muffle(low || (this.fallen > 0 && this.fallen < 0.6));
+    this.beat = low ? this.beat - dt : 0;
+    if (low && this.beat <= 0) {
+      sound.heartbeat();
+      this.beat = HEARTBEAT_SECONDS;
+    }
+  }
+
   private frame(time: number): void {
     const dt = Math.min((time - (this.last || time)) / 1000, 0.25);
     this.last = time;
+    this.controller.poll(connectedPad(), dt, this.input, () => this.onPadPause());
+    this.mixForHealth(dt);
     this.blindOverlay(this.battle?.you.blind ?? 0);
 
     // Lobby: a placeholder menu loop. Silent while a match is live behind the menu.
@@ -1610,7 +1697,27 @@ export class Game {
   private goal(): HudState['goal'] {
     if (!this.battle) return null;
     const { match, you } = this.battle;
-    const { hill, flags, boss } = match.objective;
+    const { hill, flags, boss, compactor } = match.objective;
+    if (compactor) {
+      const open = compactor.open > 0;
+      const dx = compactor.position.x - this.move.position.x;
+      const dz = compactor.position.z - this.move.position.z;
+      const carried = you.stack.length;
+      const warlord = warlordOf(match.players.values());
+      const when = open ? `Compactor open ${Math.ceil(compactor.open)}s` : `Compactor in ${Math.ceil(compactor.next)}s`;
+      return {
+        text: you.banking > 0 ? 'Banking: hold still and stay unhurt' : open && carried ? `${when}: bank your stack` : carried ? when : `Take fallen helmets. ${when}`,
+        heist: {
+          carried,
+          value: stackValue(you),
+          banked: you.points,
+          banking: Math.min(1, you.banking / HEIST.bankSeconds),
+          warlord: warlord ? (warlord.id === you.id ? 'You are the Warlord' : `Warlord: ${warlord.name} (${warlord.stack.length})`) : null,
+          // Which way the open compactor is, and how far.
+          to: open ? { bearing: wrapAngle(this.input.yaw - Math.atan2(-dx, -dz)), metres: Math.round(Math.hypot(dx, dz)) } : null,
+        },
+      };
+    }
     if (hill) {
       const mine = hill.holder === (you.team === null ? YOU : `team:${you.team}`);
       return { text: mine ? 'The circle is yours: stay in it' : hill.holder ? 'They hold the circle: take it' : 'Stand in the circle alone to score' };
@@ -1631,7 +1738,13 @@ export class Game {
 
   private mapState(): MapState {
     const { x, z } = this.move.position;
+    const compactor = this.battle?.match.objective.compactor;
+    const warlord = compactor ? warlordOf(this.battle!.match.players.values()) : null;
     return {
+      rings: [
+        ...(compactor && compactor.open > 0 ? [{ x: compactor.position.x, z: compactor.position.z, color: '#4dff7a' }] : []),
+        ...(warlord && warlord.id !== this.battle!.you.id ? [{ x: warlord.move.position.x, z: warlord.move.position.z, color: '#ffd447' }] : []),
+      ],
       id: this.map.id as MapId,
       x,
       z,
@@ -1690,7 +1803,7 @@ export class Game {
   /** Takes the airdrop box as `gun` (offline only), then gets the mouse back for the game. */
   takeAirdrop(gun: WeaponId): void {
     if (this.online || !this.battle || !(this.battle as Skirmish).takeAirdrop(gun)) return;
-    Promise.resolve(this.canvas.requestPointerLock()).catch(() => {});
+    lockMouse(this.canvas);
   }
 
   hud(): HudState {
@@ -1749,7 +1862,7 @@ export class Game {
         wait: Math.ceil(this.abilityWait()),
         ready: 1 - this.abilityWait() / ABILITIES[this.ability()].cooldown,
         // Each active effect counts down in seconds, so you can see how long it lasts.
-        active: this.battle?.you.cloak ? `Cloaked ${Math.ceil(this.battle.you.cloak)}s` : this.battle?.you.guard ? `Shield ${Math.ceil(this.battle.you.guard)}` : s.slow > 0 ? `Slowed ${Math.ceil(s.slow)}s` : '',
+        active: this.battle?.you.cloak ? `Cloaked ${Math.ceil(this.battle.you.cloak)}s` : this.battle?.you.guard ? `Shield ${Math.ceil(this.battle.you.guard)}` : s.rush > 0 ? `Rushing ${Math.ceil(s.rush)}s` : s.slow > 0 ? `Slowed ${Math.ceil(s.slow)}s` : '',
       },
       decoy: this.battle && !this.online ? (this.battle as Skirmish).decoyCooldown() : 0,
       airdrop: this.battle && !this.online && (this.battle as Skirmish).airdropPicking ? Skirmish.AIRDROP_GUNS : null,

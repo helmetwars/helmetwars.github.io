@@ -3,8 +3,9 @@ import { HELMET_IDS } from '../game-config/helmets';
 import { ITEMS, ITEM_RULES as R } from '../game-config/items';
 import { GRENADES, GRENADE_RULES } from '../game-config/grenades';
 import { LOADOUT_OPTIONS } from '../game-config/weapons';
-import { useAbility } from './abilities';
-import { BOT_BATTLE, DIFFICULTIES, HEALTH_MODES, MODES, type DifficultyId, type HealthMode, type MatchConfig, type ModeId } from '../game-config/match';
+import { burnHelmet, useAbility } from './abilities';
+import { isSwapAbility, type AbilityId } from '../game-config/abilities';
+import { BOT_BATTLE, DIFFICULTIES, HEALTH_MODES, MODES, type DifficultyId, type HealthMode, type MatchConfig, type ModeId, BOT_FAIRNESS } from '../game-config/match';
 import { emptyInput, type HelmetId, type Vec3, type WeaponId } from '../types';
 import { BotController } from './bots';
 import { botLook, type Look } from './looks';
@@ -13,7 +14,7 @@ import type { BotGoal } from './match';
 import { createWeaponState, currentWeapon, evolve, resupply, tierFor } from './weapons';
 import { clamp, createRng, distance, vec3 } from './math';
 import { blastEffect, lobGrenade, stepGrenades, type Blast } from './grenades';
-import { blastDestructibles, damagePlayer, revive, destructibleSolids, type PracticeEvent, type PracticeState, type Shot } from './items';
+import { blastDestructibles, damagePlayer, mend, revive, destructibleSolids, type PracticeEvent, type PracticeState, type Shot } from './items';
 import { eyeHeight, playerHeight, type MoveState } from './movement';
 import { Match, type MatchEvent, type PlayerState } from './match';
 import { hasLineOfSight, type MapDefinition } from './world';
@@ -35,6 +36,8 @@ export class Skirmish {
   /** An airdrop box: lands every minute at a spot; walk to it and press interact for one of three strong guns. */
   airdrop: { position: Vec3; wait: number } | null = null;
   private airdropClock = 60;
+  /** Your deaths in a row without an elimination, and the counts last looked at. */
+  private dryRun = { deaths: 0, lastDeaths: 0, lastKills: 0 };
   /** The gun the last airdrop gave you, once you take it. */
   airdropGun: WeaponId | null = null;
   static readonly AIRDROP_GUNS: WeaponId[] = ['eagle', 'thumper', 'longshot'];
@@ -67,6 +70,8 @@ export class Skirmish {
     options: {
       difficulty: DifficultyId;
       helmet: HelmetId;
+      /** A Season 2 ability in place of the helmet's own. */
+      ability?: AbilityId | '';
       /** Your player takes no damage. Only for offline play on this device. */
       invulnerable?: boolean;
       mode?: ModeId;
@@ -97,6 +102,7 @@ export class Skirmish {
     const yours = mode.teams ? (options.team ?? (createRng(seed * 17 + 3)() < 0.5 ? 0 : 1)) : null;
     this.you = this.match.addPlayer(YOU, options.name ?? 'You', { external: true, helmet: options.helmet, team: yours, loadout: options.loadout });
     this.you.invulnerable = !!options.invulnerable;
+    this.you.swap = isSwapAbility(options.ability) ? options.ability : undefined;
     // Easy bots do not use grenades.
     // Where there are no grenades to find, the bots have none either.
     this.throwers = options.difficulty !== 'easy' && map.items.some((i) => i.kind === 'frag');
@@ -186,8 +192,17 @@ export class Skirmish {
     return Math.ceil(this.decoyWait);
   }
 
+  /** Helmet Heist: burns your top stacked helmet; returns its ability so the movement can follow. */
+  burn(): ReturnType<typeof burnHelmet> {
+    const burned = burnHelmet(this.match, this.you);
+    if (burned?.ability === 'mend') mend(this.practice);
+    return burned;
+  }
+
   ability(): MatchEvent | null {
-    return useAbility(this.match, this.you);
+    const used = useAbility(this.match, this.you);
+    if (used?.type === 'ability' && used.ability === 'mend') mend(this.practice);
+    return used;
   }
 
   /** Applies your tool striking an opponent. */
@@ -197,6 +212,17 @@ export class Skirmish {
     const events = this.match.melee(YOU, victimId);
     this.reward(events);
     return events;
+  }
+
+  /** Bots aim a bit worse at you after a bad run, until you get one back. */
+  private ease(): void {
+    const run = this.dryRun;
+    if (this.you.kills > run.lastKills) run.deaths = 0;
+    else run.deaths += Math.max(0, this.you.deaths - run.lastDeaths);
+    run.lastKills = this.you.kills;
+    run.lastDeaths = this.you.deaths;
+    if (run.deaths >= BOT_FAIRNESS.mercyDeaths) this.match.eased.add(YOU);
+    else this.match.eased.delete(YOU);
   }
 
   /** Your health lives with your items, so the full heal for an elimination is applied there. */
@@ -221,6 +247,7 @@ export class Skirmish {
 
   /** Advances the bots one tick. `move` is the player's movement state, already stepped. */
   step(move: MoveState, yaw: number, dt: number): { match: MatchEvent[]; practice: PracticeEvent[]; blasts: Blast[]; push: Vec3 | null } {
+    this.ease();
     const { match, practice, you } = this;
     const own: PracticeEvent[] = [];
     if (you.alive) {
@@ -270,6 +297,7 @@ export class Skirmish {
     this.reward(events);
     // A shock slows your own legs too.
     practice.slow = you.slow;
+    practice.rush = you.rush;
     if (this.throwers && !match.ended) this.lob(dt);
     const blasts = stepGrenades(practice, match.solids, dt);
     let push: Vec3 | null = null;

@@ -17,7 +17,7 @@ export const NET = {
   holdSeconds: 25,
   /** A snapshot is sent every this many 60 Hz ticks. */
   snapshotEvery: 3,
-  version: 5,
+  version: 8,
 } as const;
 
 /**
@@ -49,6 +49,8 @@ export interface FriendStatus {
 export interface NetProfile {
   name: string;
   helmet: HelmetId;
+  /** A Season 2 ability instead of the helmet's own, or empty. */
+  ability?: string;
   /** Cosmetic ids, for looks only. */
   skin: string;
   wrap: string;
@@ -85,8 +87,8 @@ export interface RoomInfo {
 
 export type ClientMessage =
   /** `friend` is your own friend code, so friends can find you while you are in a room. */
-  | { t: 'create'; v: number; profile: NetProfile; friend?: string }
-  | { t: 'join'; v: number; code: string; profile: NetProfile; friend?: string }
+  | { t: 'create'; v: number; id?: string; profile: NetProfile; friend?: string }
+  | { t: 'join'; v: number; id?: string; code: string; profile: NetProfile; friend?: string }
   /** Asks which of these friend codes are in a room right now. Changes nothing. */
   | { t: 'who'; v: number; codes: string[] }
   /** Asks for rooms that have people in them and room to join. Changes nothing. */
@@ -100,7 +102,7 @@ export type ClientMessage =
   | { t: 'switch' }
   | { t: 'emote'; emote: string }
   | { t: 'input'; seq: number; seen: number; input: NetInput }
-  | { t: 'deploy'; loadout: WeaponId[]; helmet?: HelmetId; tool?: string }
+  | { t: 'deploy'; loadout: WeaponId[]; helmet?: HelmetId; tool?: string; ability?: string }
   /** Back after a lost connection: the secret given with your place in the room. */
   | { t: 'resume'; v: number; token: string }
   | { t: 'leave' }
@@ -111,6 +113,8 @@ export type ServerMessage =
   /** `token` is yours alone: it takes your place back if the connection drops. */
   | { t: 'room'; room: RoomInfo; you: string; token?: string }
   | { t: 'error'; message: string; missing?: boolean }
+  /** The server is restarting and will drop everyone after this long. */
+  | { t: 'closing'; seconds: number }
   | { t: 'pong'; at: number }
   /** Only the friend codes asked about that are in a room; the others are left out. */
   | { t: 'who'; friends: Record<string, FriendStatus> }
