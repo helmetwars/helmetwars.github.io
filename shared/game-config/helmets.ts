@@ -46,7 +46,12 @@ export const HELMET_IDS = (Object.keys(HELMETS) as HelmetId[]).filter((id) => !H
 
 /** One shared competitive hitbox. Height follows the movement state (standing / crouched). */
 export const HITBOX = {
-  halfWidth: 0.45,
-  /** Hits above this fraction of the height are critical. */
-  critFrom: 0.68,
+  /** A ball around the drawn helmet, the same for every one. Metres. */
+  radius: 0.6,
+  /** Its centre above the feet when standing: where the helmet floats. */
+  centre: 0.89,
+  /** How far the centre drops for each metre a crouch takes off the height, as the drawn helmet does. */
+  crouchDrop: 0.62,
+  /** Hits higher than this above the centre are critical. */
+  critAbove: 0.2,
 } as const;

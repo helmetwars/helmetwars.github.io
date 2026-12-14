@@ -1,5 +1,6 @@
 /** Original menu icons, drawn as simple shapes on a 24 x 24 grid. */
 const PATHS = {
+  more: 'M5 10a2 2 0 110 4 2 2 0 010-4zm7 0a2 2 0 110 4 2 2 0 010-4zm7 0a2 2 0 110 4 2 2 0 010-4z',
   home: 'M3 11 12 3l9 8v10h-6v-6H9v6H3z',
   play: 'M6 3l15 9-15 9z',
   locker: 'M4 4h16v5H4zM4 11h16v9H4zm5 2v2h6v-2z',
@@ -55,12 +56,17 @@ const PATHS = {
 
 export type IconName = keyof typeof PATHS;
 
-export function Icon({ name }: { name: IconName }) {
+/** Decoration unless it has a `label`, which a screen reader then says. */
+export function Icon({ name, label }: { name: IconName; label?: string }) {
   return (
-    <svg className={`icon ${name}`} viewBox="0 0 24 24" aria-hidden="true">
+    <svg className={`icon ${name}`} viewBox="0 0 24 24" {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}>
       <path d={PATHS[name]} fillRule="evenodd" />
     </svg>
   );
 }
 
-export const Coin = () => <span className="coin" aria-label="coins">$</span>;
+export const Coin = () => (
+  <span className="coin" role="img" aria-label="coins">
+    $
+  </span>
+);

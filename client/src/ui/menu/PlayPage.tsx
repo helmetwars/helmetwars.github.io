@@ -3,11 +3,11 @@ import { MODES, NET, type ModeId } from '@helmet-wars/shared';
 import { Icon, type IconName } from '../icons';
 import { MapCards } from './choices';
 import { QuickMaps } from './QuickMaps';
-import { TeamChoice, Title, type MenuProps } from './common';
+import { BLOCKED, TeamChoice, Title, type MenuProps } from './common';
 
-const LIST: [ModeId, IconName][] = [['ffa', 'crown'], ['teams', 'people'], ['hill', 'pin'], ['capture', 'flag'], ['boss', 'crown'], ['snipers', 'target'], ['tools', 'pickaxe'], ['custom', 'settings']];
+const LIST: [ModeId, IconName][] = [['heist', 'star'], ['ffa', 'skull'], ['teams', 'people'], ['hill', 'pin'], ['capture', 'flag'], ['boss', 'star'], ['snipers', 'target'], ['tools', 'pickaxe'], ['custom', 'wrench']];
 
-export function PlayPage({ settings, change, open, loading, play, online }: MenuProps) {
+export function PlayPage({ settings, change, open, loading, blocked, play, online }: MenuProps) {
   /** Quick play is asking which map. */
   const [choosing, setChoosing] = useState(false);
   return (
@@ -44,7 +44,7 @@ export function PlayPage({ settings, change, open, loading, play, online }: Menu
           className="panel join"
           onSubmit={(e) => {
             e.preventDefault();
-            if (online.code.length === NET.codeLength) online.session.join(online.code, online.you());
+            if (!blocked && online.code.length === NET.codeLength) online.session.join(online.code, online.you());
             open('online');
           }}
         >
@@ -53,14 +53,11 @@ export function PlayPage({ settings, change, open, loading, play, online }: Menu
           </b>
           <div>
             <input value={online.code} maxLength={NET.codeLength} placeholder="Enter room code" aria-label="Room code" onChange={(e) => online.setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} />
-            <button aria-label="Join" disabled={online.code.length !== NET.codeLength}>
+            <button aria-label="Join" title={blocked ? BLOCKED : undefined} disabled={blocked || online.code.length !== NET.codeLength}>
               <Icon name="next" />
             </button>
           </div>
         </form>
-        <button className="panel room-button display" onClick={() => open('room')}>
-          <Icon name="settings" /> Custom vs bots
-        </button>
       </div>
 
       {MODES[settings.mode].teams && <TeamChoice settings={settings} change={change} />}
@@ -78,16 +75,16 @@ export function PlayPage({ settings, change, open, loading, play, online }: Menu
         />
       )}
 
-      <button className="primary quick-play display" disabled={loading} onClick={() => (settings.mode === 'custom' ? open('room') : setChoosing(true))}>
-        <Icon name="play" /> Quick play
+      <button className="primary quick-play display" disabled={loading || blocked} onClick={() => (settings.mode === 'custom' ? open('room') : setChoosing(true))}>
+        <Icon name="play" /> {blocked ? BLOCKED : 'Quick play'}
       </button>
       <p className="quick-note">
         Quick play is against bots.{' '}
-        <button className="link" onClick={() => play(false)}>
+        <button className="link" disabled={loading || blocked} title={blocked ? BLOCKED : loading ? 'Still loading' : undefined} onClick={() => play(false)}>
           Practice alone
         </button>{' '}
         ·{' '}
-        <button className="link" disabled={loading} onClick={() => play(false, true)}>
+        <button className="link" disabled={loading || blocked} title={blocked ? BLOCKED : loading ? 'Still loading' : undefined} onClick={() => play(false, true)}>
           Tutorial
         </button>
       </p>

@@ -66,4 +66,9 @@ web.listen(PORT, HOST, () => {
 });
 
 process.on('SIGINT', () => process.exit(0));
-process.on('SIGTERM', () => process.exit(0));
+// The host asks politely before restarting: warn every room, then stop. Kept under its 30 s limit.
+const WARNING_SECONDS = 25;
+process.on('SIGTERM', () => {
+  online.rooms.closing(WARNING_SECONDS);
+  setTimeout(() => process.exit(0), WARNING_SECONDS * 1000);
+});

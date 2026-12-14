@@ -1,7 +1,10 @@
+import { BOT_NAMES } from '../names';
 import { DIFFICULTIES, HEALTH_MODES, MODES, FREE_FOR_ALL, MAX_TEAMS, type DifficultyId, type HealthMode, type MatchConfig, type ModeId } from '../game-config/match';
 import { GRENADES, GRENADE_RULES } from '../game-config/grenades';
 import { HELMET_IDS } from '../game-config/helmets';
-import { abilityOf, useAbility } from './abilities';
+import { abilityOf, burnHelmet, useAbility } from './abilities';
+import { isSwapAbility, type AbilityId } from '../game-config/abilities';
+import type { Stacked } from './heist';
 import { ITEMS, ITEM_RULES as R } from '../game-config/items';
 import { MOVEMENT } from '../game-config/movement';
 import { LOADOUT_OPTIONS, WEAPONS, cleanLoadout } from '../game-config/weapons';
@@ -14,10 +17,11 @@ import { NO_LOOK, botLook, type Look } from './looks';
 import type { HitTarget, PelletResult } from './combat';
 import { blastEffect, fireProjectile, lobGrenade, stepGrenades, throwGrenade, type Blast, type Grenade, type Smoke, type Target } from './grenades';
 import {
+  mend,
   blastDestructibles, collectItems, createPracticeState, damagePlayer, destructibleSolids, fireShot, practiceSpread, revive,
   stepItemWorld, stepTimers, swingMelee, type Pickup, type PracticeEvent, type PracticeState,
 } from './items';
-import { clamp, createRng, distance, lookDirection, vec3 } from './math';
+import { clamp, createRng, distance, lookDirection, vec3, lerp } from './math';
 import { eyeHeight, horizontalSpeed, playerHeight, type MoveState } from './movement';
 import { Match, sanitizeInput, type BotGoal, type MatchEvent, type PlayerState } from './match';
 import { createWeaponState, currentWeapon, evolve, resupply, stepWeapon, tierFor } from './weapons';
@@ -25,9 +29,8 @@ import type { Drop, Objective } from './objectives';
 import { hasLineOfSight, type MapDefinition } from './world';
 import type { ZipRide } from './zipline';
 
-const BOT_NAMES = ['Rivet', 'Bolt', 'Sprocket', 'Crank', 'Torque', 'Gasket', 'Piston'];
 /** How far back a shot may be judged, in ticks: a quarter of a second. */
-const MAX_REWIND = 15;
+const MAX_REWIND = 25;
 
 /** One tick of what a player wants to do, as sent over the network. */
 export interface NetInput extends InputCommand {
@@ -102,6 +105,9 @@ export interface NetSelf {
   carriedKind: PracticeState['carriedKind'];
   abilityWait: number;
   slow: number;
+  rush: number;
+  /** The swapped-in ability in use right now, or empty. */
+  swap: AbilityId | '';
 }
 
 export interface ArenaSnapshot {
@@ -120,7 +126,12 @@ export interface ArenaSnapshot {
   objective: Objective;
   /** Objective points, in the order of `players`. */
   points: number[];
+  /** Helmet Heist: each player's stack and banking time, in the order of `players`. */
+  stacks: Stacked[][];
+  banking: number[];
 }
+
+const swapInUse = (p: PlayerState): AbilityId | '' => (p.swap && p.helmet === p.home ? p.swap : '');
 
 interface Human {
   items: PracticeState;
@@ -149,6 +160,8 @@ export interface ArenaPlayer extends Partial<Look> {
   name: string;
   helmet: HelmetId;
   loadout: readonly WeaponId[];
+  /** A Season 2 ability instead of the helmet's own. */
+  ability?: string;
   /** The side asked for in a team mode. */
   team?: number | null;
 }
@@ -214,6 +227,7 @@ export class Arena {
     people.forEach((p) => {
       const loadout = cleanLoadout(p.loadout);
       const state = this.match.addPlayer(p.id, p.name, { external: true, helmet: p.helmet, team: seats.get(p.id)!, loadout });
+      if (isSwapAbility(p.ability)) state.swap = p.ability;
       const items = createPracticeState(map);
       items.weapon = createWeaponState(0, this.match.loadoutFor(state));
       this.humans.set(p.id, { items, body: createBody(copyMove(state.move)), look: lookOf(p), loadout, wantsDeploy: false, ack: 0 });
@@ -259,6 +273,7 @@ export class Arena {
     const team = this.match.config.rules === 'boss' ? 0 : everyone.some((p) => p.team !== null) ? (size(0) <= size(1) ? 0 : 1) : null;
     const loadout = cleanLoadout(player.loadout);
     const state = this.match.addPlayer(player.id, player.name, { external: true, helmet: player.helmet, team, loadout });
+    if (isSwapAbility(player.ability)) state.swap = player.ability;
     // Someone who arrives late comes in at once, like anyone returning.
     if (!state.alive) this.match.deploy(player.id);
     const items = createPracticeState(this.map);
@@ -300,13 +315,14 @@ export class Arena {
   }
 
   /** Asks to come back, with these weapons, as soon as the countdown allows. */
-  deploy(id: string, loadout: readonly WeaponId[], helmet?: HelmetId, tool?: string): void {
+  deploy(id: string, loadout: readonly WeaponId[], helmet?: HelmetId, tool?: string, ability?: string): void {
     const human = this.humans.get(id);
     const state = this.match.players.get(id);
     if (!human || !state || state.alive) return;
     if (tool && cosmetic(tool)?.type === 'tool') human.look = { ...human.look, tool };
     // A different helmet, and so ability, from the next life.
     if (helmet) state.helmet = state.home = helmet;
+    if (ability !== undefined) state.swap = isSwapAbility(ability) ? ability : undefined;
     human.loadout = cleanLoadout(loadout);
     human.wantsDeploy = true;
   }
@@ -324,10 +340,15 @@ export class Arena {
     const { items, body } = human;
     this.share(items);
     // The ability is checked here; the body step then applies its movement exactly as your screen did.
-    const used = input.ability ? useAbility(this.match, you) : null;
+    const burned = input.burn ? burnHelmet(this.match, you) : null;
+    const used = burned?.event ?? (input.ability ? useAbility(this.match, you) : null);
+    if (used?.type === 'ability' && used.ability === 'mend') {
+      mend(items);
+      this.syncHealth(id);
+    }
     if (used) this.events.push({ kind: 'match', event: used });
     input.ability = !!used;
-    stepBody(this.map, body, items, input, raw.interact === true, TICK_DT, undefined, abilityOf(you));
+    stepBody(this.map, body, items, input, raw.interact === true, TICK_DT, undefined, burned?.ability ?? abilityOf(you));
     you.move = copyMove(body.move);
     you.yaw = input.yaw;
     you.pitch = input.pitch;
@@ -365,6 +386,7 @@ export class Arena {
         stepTimers(human.items, TICK_DT, this.recovery);
         you.overlord = human.items.overlord;
         human.items.slow = you.slow;
+        human.items.rush = you.rush;
         this.syncHealth(id);
       }
       match.extraSolids = destructibleSolids(world);
@@ -462,6 +484,8 @@ export class Arena {
             carriedKind: human.items.carriedKind,
             abilityWait: match.players.get(viewer!)!.abilityWait,
             slow: match.players.get(viewer!)!.slow,
+            rush: match.players.get(viewer!)!.rush,
+            swap: swapInUse(match.players.get(viewer!)!),
           }
         : null,
       // Map pickups never expire; JSON cannot carry Infinity.
@@ -470,6 +494,8 @@ export class Arena {
       drops: match.drops,
       objective: match.objective,
       points: [...match.players.values()].map((p) => p.points),
+      stacks: [...match.players.values()].map((p) => p.stack),
+      banking: [...match.players.values()].map((p) => p.banking),
       grenades: world.grenades,
       smokes: world.smokes,
     };
@@ -526,12 +552,23 @@ export class Arena {
   private seenBy(you: PlayerState, seen: number): HitTarget[] {
     const { match } = this;
     // Judge the shot against where others were on the shooter's screen, within limits.
-    const wanted = Number.isFinite(seen) ? clamp(Math.floor(seen), this.tick - MAX_REWIND, this.tick) : this.tick;
-    const then = this.history.find((h) => h.tick >= wanted)?.at;
+    const wanted = Number.isFinite(seen) ? clamp(seen, this.tick - MAX_REWIND, this.tick) : this.tick;
+    const next = this.history.findIndex((h) => h.tick >= wanted);
+    const after = this.history[next];
+    const before = this.history[next - 1] ?? after;
+    // Between two stored ticks, as the screen drew it.
+    const mix = after && before && after.tick > before.tick ? (wanted - before.tick) / (after.tick - before.tick) : 1;
     const targets: HitTarget[] = [];
     for (const p of match.players.values()) {
       if (p === you || !p.alive || match.allies(you, p)) continue;
-      const past = then?.get(p.id);
+      const to = after?.at.get(p.id);
+      const from = before?.at.get(p.id) ?? to;
+      // A respawn is a jump, not a glide.
+      const glide = to && from && Math.hypot(to.position.x - from.position.x, to.position.z - from.position.z) < 6 ? mix : 1;
+      const past = to && from && {
+        position: vec3(lerp(from.position.x, to.position.x, glide), lerp(from.position.y, to.position.y, glide), lerp(from.position.z, to.position.z, glide)),
+        height: to.height,
+      };
       targets.push({ id: p.id, position: past?.position ?? p.move.position, height: past?.height ?? playerHeight(p.move) });
     }
     return targets;

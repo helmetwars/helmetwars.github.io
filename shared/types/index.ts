@@ -37,6 +37,8 @@ export interface InputCommand {
   reload: boolean;
   /** Use your helmet's ability. */
   ability?: boolean;
+  /** Helmet Heist: spend the top helmet of your stack on its ability, once. */
+  burn?: boolean;
   /** Swing your melee tool. */
   melee?: boolean;
   /** Requested weapon slot, or -1 to keep the current one. */

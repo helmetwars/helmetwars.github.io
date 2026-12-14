@@ -68,7 +68,7 @@ describe('online match', () => {
     expect(game.match.players.get('b')!.alive).toBe(false);
     expect(events.some((e) => e.kind === 'match' && e.event.type === 'eliminated' && e.event.attackerId === 'a')).toBe(true);
     expect(game.snapshot('a').players.find((p) => p.id === 'a')!.kills).toBe(1);
-    expect(game.snapshot('a').you!.health).toBe(125);
+    expect(game.snapshot('a').you!.health).toBe(100);
     // Not before asking, and not before the countdown.
     for (let i = 0; i < 300; i++) game.step();
     expect(game.match.players.get('b')!.alive).toBe(false);
@@ -85,16 +85,16 @@ describe('online match', () => {
     const health = () => game.match.players.get('b')!.health;
     // Four metres away is out of reach.
     game.input('a', 1, input({ melee: true }), game.tick);
-    expect(health()).toBe(125);
+    expect(health()).toBe(100);
     const body = (game as unknown as { humans: Map<string, { body: { move: { position: { z: number } } } }> }).humans.get('b')!.body;
     body.move.position.z = 26.4;
     game.match.players.get('b')!.move.position.z = 26.4;
     for (let i = 0; i < 60; i++) game.step();
     game.input('a', 2, input({ melee: true }), game.tick);
-    expect(health()).toBe(90);
+    expect(health()).toBe(65);
     // Asking again at once does nothing.
     game.input('a', 3, input({ melee: true }), game.tick);
-    expect(health()).toBe(90);
+    expect(health()).toBe(65);
   });
 
   it('fills teams with bots and keeps teammates safe', () => {
@@ -164,7 +164,7 @@ describe('rooms', () => {
     expect(start.state.players).toHaveLength(8);
     expect(start.state.players.find((p) => p.name === 'Late')!.alive).toBe(true);
     expect([0, 1].map((team) => start.state.players.filter((p) => p.team === team).length)).toEqual([4, 4]);
-    expect(start.state.you!.health).toBe(125);
+    expect(start.state.you!.health).toBe(100);
     for (let seq = 1; seq <= 60; seq++) {
       rooms.receive(late.connection, { t: 'input', seq, seen: start.state.tick, input: input({ moveZ: 1 }) });
       rooms.step();
@@ -179,7 +179,7 @@ describe('rooms', () => {
     rooms.receive(someone.connection, { t: 'join', v: NET.version, code: 'ZZZZZ', profile });
     expect(someone.last('error')!.missing).toBe(true);
     expect(cleanProfile({ name: '<b>  Bartholomew Jonathan Smith Junior', helmet: 'overlord', skin: 'nonsense', loadout: ['sidekick'] })).toEqual({
-      name: 'b  Bartholomew Jonathan Smith Junior'.slice(0, 32), helmet: 'striker', skin: '', wrap: '', tool: '', tracer: '', finisher: '', loadout: ['ripper', 'sidekick'],
+      name: 'b  Bartholomew Jonathan Smith Junior'.slice(0, 32), helmet: 'striker', skin: '', wrap: '', tool: '', tracer: '', finisher: '', ability: '', loadout: ['ripper', 'sidekick'],
     });
   });
 

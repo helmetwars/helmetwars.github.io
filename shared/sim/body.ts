@@ -69,7 +69,7 @@ export function stepBody(
     solids,
     dt,
     {
-      speedMultiplier: (input.ads ? currentWeapon(items.weapon).adsMoveMultiplier : 1) * (items.slow > 0 ? ABILITY_RULES.shockSlow : 1),
+      speedMultiplier: (input.ads ? currentWeapon(items.weapon).adsMoveMultiplier : 1) * (items.slow > 0 ? ABILITY_RULES.shockSlow : 1) * (items.rush > 0 ? ABILITY_RULES.rushSpeed : 1),
       canSprint: !input.ads,
     },
     map.jumpPads,

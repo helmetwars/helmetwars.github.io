@@ -7,6 +7,8 @@ declare const process: {
 };
 declare const console: { log(...args: unknown[]): void; warn(...args: unknown[]): void; error(...args: unknown[]): void };
 declare function setInterval(handler: () => void, ms: number): unknown;
+declare function setTimeout(handler: () => void, ms: number): unknown;
+declare function clearTimeout(timer: unknown): void;
 declare function clearInterval(timer: unknown): void;
 declare const performance: { now(): number };
 

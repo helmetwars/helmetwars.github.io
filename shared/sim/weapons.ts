@@ -60,6 +60,8 @@ export interface WeaponEvents {
   fired: boolean;
   reloadStarted: boolean;
   reloadFinished: boolean;
+  /** The trigger was pulled on a gun with nothing left anywhere. */
+  dry?: boolean;
   switched: boolean;
 }
 
@@ -115,6 +117,9 @@ export function stepWeapon(w: WeaponState, input: InputCommand, dt: number): Wea
   w.prevFire = input.fire;
 
   const empty = w.ammo[w.slot]! <= 0;
+  // A fresh trigger pull gives up a reload while there is still a round to fire.
+  if (pressed && w.reload > 0 && !empty && !input.reload) w.reload = 0;
+  if (pressed && empty && w.reserve[w.slot]! <= 0) events.dry = true;
   const wantsReload = (input.reload && w.ammo[w.slot]! < magazineOf(w)) || (empty && w.equip <= 0);
   if (wantsReload && w.reload <= 0 && w.reserve[w.slot]! > 0) {
     w.reload = reloadOf(w);

@@ -1,4 +1,4 @@
-import { ACTIVITY_PAY, BUNDLES, RARITIES, DAILY_GIFT, EXCHANGES, PASS_REWARDS, PREMIUM, PREMIUM_REWARDS, QUESTS, WELCOME_GIFT, cosmetic, type Activity, type Reward } from '../game-config/cosmetics';
+import { ACTIVITY_PAY, BUNDLES, RARITIES, DAILY_GIFT, EXCHANGES, PASS_REWARDS, PREMIUM, PREMIUM_REWARDS, QUESTS, SEASON, SEASONS, WELCOME_GIFT, cosmetic, type Activity, type Reward } from '../game-config/cosmetics';
 
 /**
  * Ownership rules. In the offline prototype the browser keeps the wallet; the online game must
@@ -9,6 +9,10 @@ export interface Wallet {
   gems: number;
   /** Cosmetic ids gained; the five starting helmets are always owned. */
   owned: string[];
+  /** The season `claimedLevels`, `premium` and `claimedPremium` belong to. */
+  season: number;
+  /** What was collected in seasons that have ended. */
+  past: PastSeason[];
   /** Pass levels already collected. */
   claimedLevels: number[];
   /** Whether the premium track is unlocked, and which of its levels are collected. */
@@ -21,13 +25,20 @@ export interface Wallet {
   giftDay: string;
 }
 
-export const createWallet = (): Wallet => ({ ...WELCOME_GIFT, owned: [], claimedLevels: [], premium: false, claimedPremium: [], questDay: '', claimedQuests: [], giftDay: '' });
+export interface PastSeason {
+  season: number;
+  claimedLevels: number[];
+  premium: boolean;
+  claimedPremium: number[];
+}
+
+export const createWallet = (): Wallet => ({ ...WELCOME_GIFT, owned: [], season: SEASON.number, past: [], claimedLevels: [], premium: false, claimedPremium: [], questDay: '', claimedQuests: [], giftDay: '' });
 
 export function owns(w: Wallet, id: string): boolean {
   const item = cosmetic(id);
   if (!item) return false;
   // Starting helmets have no price and are not pass rewards.
-  const rewarded = [...PASS_REWARDS, ...PREMIUM_REWARDS].some((r) => r.kind === 'item' && r.id === id);
+  const rewarded = SEASONS.flatMap((s) => [...s.free, ...s.premium]).some((r) => r.kind === 'item' && r.id === id);
   const starter = item.type === 'helmet' && !item.price && !rewarded;
   return starter || !!item.free || w.owned.includes(id);
 }
@@ -77,6 +88,31 @@ export function claimLevel(w: Wallet, level: number, reached: number, track: Tra
   claimed.push(level);
   grant(w, reward);
   return true;
+}
+
+/**
+ * Closes the wallet's season when a newer one is running: anything earned but not yet collected is
+ * collected for you, the season is filed away, and the pass starts empty. `reached` is the tier
+ * reached in the season being closed. Returns the XP its collected rewards were worth.
+ */
+export function startSeason(w: Wallet, reached: number): number {
+  const old = SEASONS.find((s) => s.number === w.season);
+  if (w.season >= SEASON.number || !old) return 0;
+  let xp = 0;
+  const collect = (rewards: readonly Reward[], claimed: number[]) => {
+    for (let level = 1; level <= Math.min(reached, rewards.length); level++) {
+      if (claimed.includes(level)) continue;
+      const reward = rewards[level - 1]!;
+      claimed.push(level);
+      grant(w, reward);
+      if (reward.kind === 'xp') xp += reward.amount;
+    }
+  };
+  collect(old.free, w.claimedLevels);
+  if (w.premium) collect(old.premium, w.claimedPremium);
+  w.past.push({ season: old.number, claimedLevels: w.claimedLevels, premium: w.premium, claimedPremium: w.claimedPremium });
+  Object.assign(w, { season: SEASON.number, claimedLevels: [], premium: false, claimedPremium: [] });
+  return xp;
 }
 
 /** Unlocks the premium track and hands over its instant rewards. */

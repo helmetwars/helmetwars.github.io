@@ -2,11 +2,11 @@ import { ITEMS, ITEM_RULES as R, type BoostKind, type ItemKind } from '../game-c
 import type { MovementTuning } from '../game-config/movement';
 import type { HealthRecovery } from '../game-config/match';
 import type { GrenadeKind, Vec3 } from '../types';
-import { HITBOX } from '../game-config/helmets';
-import { SNIPER_ONE_SHOT, chestOf, damageFalloff, hitboxOf, meleeReach, type HitTarget } from './combat';
+import { SNIPER_ONE_SHOT, chestOf, damageFalloff, isCrit, raycastHelmet, meleeReach, type HitTarget } from './combat';
 import { clamp, distance, spreadDirection, vec3 } from './math';
 import { createWeaponState, currentWeapon, resupply, type WeaponState } from './weapons';
 import { GRENADE_RULES } from '../game-config/grenades';
+import { ABILITY_RULES } from '../game-config/abilities';
 import { LOCKS, MELEE, type CrateLock } from '../game-config/melee';
 import type { ToolId } from '../game-config/cosmetics';
 import { blastConfig, blastEffect, type Blast, type GrenadeField } from './grenades';
@@ -37,6 +37,8 @@ export interface PracticeState extends GrenadeField {
   meleeCooldown: number;
   /** Seconds you are slowed by a shock. */
   slow: number;
+  /** Seconds left of the Rush ability, mirrored from the match. */
+  rush: number;
   health: number;
   shield: number;
   /** Ammo, reload and trigger timing, run by the same rules as every other player. */
@@ -75,6 +77,7 @@ export function createPracticeState(map: MapDefinition): PracticeState {
     throwCooldown: 0,
     meleeCooldown: 0,
     slow: 0,
+    rush: 0,
     boosts: { speed: 0, jump: 0, damage: 0, armor: 0 },
     overlord: 0,
     pickups: map.items.map((i) => ({ id: i.id, kind: i.kind, position: { ...i.position }, cooldown: 0, life: Infinity })),
@@ -167,6 +170,7 @@ export function revive(s: PracticeState): void {
   s.throwCooldown = 0;
   s.meleeCooldown = 0;
   s.slow = 0;
+  s.rush = 0;
   s.boosts = { speed: 0, jump: 0, damage: 0, armor: 0 };
   s.overlord = 0;
 }
@@ -193,6 +197,7 @@ export function stepTimers(s: PracticeState, dt: number, recovery?: HealthRecove
   s.throwCooldown = Math.max(0, s.throwCooldown - dt);
   s.meleeCooldown = Math.max(0, s.meleeCooldown - dt);
   s.slow = Math.max(0, s.slow - dt);
+  s.rush = Math.max(0, s.rush - dt);
   if (recovery && s.sinceHurt >= recovery.delay && s.health > 0) {
     s.health = Math.min(R.maxHealth, s.health + recovery.perSecond * dt);
   }
@@ -368,7 +373,7 @@ export function fireShot(
     }
     let victim: HitTarget | null = null;
     for (const opponent of opponents) {
-      const hit = raycastSolid(eye, direction, hitboxOf(opponent), reach);
+      const hit = raycastHelmet(eye, direction, opponent, reach);
       if (hit) {
         reach = hit.distance;
         normal = hit.normal;
@@ -379,7 +384,7 @@ export function fireShot(
     const end = vec3(eye.x + direction.x * reach, eye.y + direction.y * reach, eye.z + direction.z * reach);
     const dealt = w.damage * damageFalloff(w, reach) * boost * aimed;
     if (victim) {
-      const crit = end.y >= victim.position.y + victim.height * HITBOX.critFrom;
+      const crit = isCrit(victim, end);
       const total = victims.get(victim.id) ?? { damage: 0, crit: false };
       total.damage += crit && w.category === "sniper" ? SNIPER_ONE_SHOT : dealt * (crit ? w.critMultiplier : 1);
       total.crit ||= crit;
@@ -435,4 +440,9 @@ export function blastDestructibles(s: PracticeState, solids: Solid[], blast: Bla
     if (damage > 0) hurt(s, target, damage, solids, feet, rng, events);
   }
   return events;
+}
+
+/** The Mend ability, for someone whose health is kept here. */
+export function mend(s: PracticeState): void {
+  if (s.health > 0) s.health = Math.min(R.maxHealth, s.health + ABILITY_RULES.mend);
 }

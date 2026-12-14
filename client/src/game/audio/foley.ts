@@ -7,7 +7,7 @@ import { filter, level, noiseFrom } from './synth';
  */
 export type Foley =
   | 'hit' | 'kill' | 'fanfare' | 'hurt' | 'death' | 'step' | 'jump' | 'land' | 'launch' | 'swing' | 'switch' | 'pickup' | 'click'
-  | 'dash' | 'shield' | 'cloak' | 'shock' | 'boost' | 'steal' | 'evolve' | 'good' | 'bad' | 'won' | 'lost';
+  | 'dash' | 'shield' | 'cloak' | 'shock' | 'boost' | 'mend' | 'rush' | 'leap' | 'steal' | 'evolve' | 'good' | 'bad' | 'won' | 'lost';
 
 /** How many different takes of a sound there are, where repeating one would be noticed. */
 export const TAKES: Partial<Record<Foley, number>> = { step: 6, hit: 4, hurt: 3, land: 3, swing: 3, jump: 3 };
@@ -205,6 +205,22 @@ export function renderFoley(name: Foley, rate: number, seed: number): Float32Arr
       s = sheet(0.9);
       s.air(0, 'band', 200, 2200, 0.35, 0.09, 1, 0.7);
       s.air(0, 'low', 150, 700, 0.3, 0.1, 0.8, 0.8);
+      return s.done(0.6);
+    case 'mend':
+      s = sheet(0.9);
+      s.ring(0, 523, GLASS, 0.2, 0.4);
+      s.ring(0.1, 784, GLASS, 0.24, 0.4);
+      s.air(0, 'band', 700, 2000, 0.2, 0.15, 0.3, 0.5);
+      return s.done(0.5);
+    case 'rush':
+      s = sheet(0.7);
+      s.air(0, 'band', 400, 3000, 0.25, 0.08, 1.1, 0.5);
+      s.ring(0.05, 660, METAL, 0.12, 0.2);
+      return s.done(0.55);
+    case 'leap':
+      s = sheet(0.7);
+      s.thud(0, 80, 0.06, 0.7);
+      s.air(0, 'band', 300, 1800, 0.2, 0.08, 1, 0.6);
       return s.done(0.6);
     case 'steal':
       s = sheet(1);

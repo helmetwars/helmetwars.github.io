@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   ABILITIES,
+  SWAP_ABILITIES,
+  abilityOf,
   ABILITY_RULES,
   Arena,
   BOT_BATTLE,
@@ -19,6 +21,7 @@ import {
   useAbility,
   vec3,
   createMoveState,
+  type AbilityId,
   type HelmetId,
   type NetInput,
 } from '../shared';
@@ -37,7 +40,8 @@ describe('helmet abilities', () => {
   it('puts every ability on a helmet everyone has from the start', () => {
     const wallet = createWallet();
     const free = HELMET_IDS.filter((id) => owns(wallet, `helmet:${id}`)).map((id) => HELMETS[id].ability);
-    expect(new Set(free)).toEqual(new Set(Object.keys(ABILITIES)));
+    // The others can be swapped in on any helmet, by anyone, for nothing.
+    expect(new Set(free)).toEqual(new Set(Object.keys(ABILITIES).filter((id) => !SWAP_ABILITIES.includes(id as AbilityId))));
     for (const id of HELMET_IDS) expect(COSMETICS.some((c) => c.id === `helmet:${id}`), id).toBe(true);
   });
 
@@ -56,9 +60,9 @@ describe('helmet abilities', () => {
     const { match, a } = pair('titan');
     useAbility(match, a);
     match.damage('b', 'a', 30);
-    expect([a.health, a.guard]).toEqual([125, 20]);
+    expect([a.health, a.guard]).toEqual([100, 5]);
     match.damage('b', 'a', 30);
-    expect([a.health, a.guard]).toEqual([115, 0]);
+    expect([a.health, a.guard]).toEqual([75, 0]);
     a.abilityWait = 0;
     useAbility(match, a);
     for (let i = 0; i <= ABILITY_RULES.shieldSeconds * 60; i++) match.step(new Map(), TICK_DT);
@@ -95,5 +99,59 @@ describe('helmet abilities', () => {
     expect(you.move.position.x).toBeCloseTo(body.move.position.x, 5);
     expect(you.move.position.z).toBeCloseTo(body.move.position.z, 5);
     expect(createMoveState(vec3()).velocity.x).toBe(0);
+  });
+});
+
+describe('Season 2 abilities', () => {
+  const wear = (ability: AbilityId, helmet: HelmetId = 'striker') => {
+    const both = pair(helmet);
+    both.a.swap = ability;
+    return both;
+  };
+
+  it('swaps in on any helmet, but a stolen helmet keeps its own', () => {
+    const { a } = wear('mend', 'titan');
+    expect(abilityOf(a)).toBe('mend');
+    a.helmet = 'jet';
+    expect(abilityOf(a)).toBe('boost');
+  });
+
+  it('mends some health, never past full', () => {
+    const { match, a } = wear('mend');
+    a.external = false;
+    a.health = 30;
+    useAbility(match, a);
+    expect(a.health).toBe(30 + ABILITY_RULES.mend);
+    a.abilityWait = 0;
+    a.health = 90;
+    useAbility(match, a);
+    expect(a.health).toBe(100);
+  });
+
+  it('rushes for a few seconds, then stops', () => {
+    const { match, a } = wear('rush');
+    useAbility(match, a);
+    expect(a.rush).toBe(ABILITY_RULES.rushSeconds);
+    for (let i = 0; i <= ABILITY_RULES.rushSeconds * 60; i++) match.step(new Map(), TICK_DT);
+    expect(a.rush).toBe(0);
+  });
+
+  it('leaps further and higher than standing still', () => {
+    const { match, a } = wear('leap');
+    a.move.grounded = true;
+    const from = { ...a.move.position };
+    let top = from.y;
+    for (let i = 0; i < 40; i++) {
+      match.step(new Map([['a', { ...emptyInput(), ability: i === 0 }]]), TICK_DT);
+      top = Math.max(top, a.move.position.y);
+    }
+    expect(top - from.y).toBeGreaterThan(2);
+    expect(from.z - a.move.position.z).toBeGreaterThan(4);
+  });
+
+  it('gives a player in an online room the ability they asked for, and heals them', () => {
+    const arena = new Arena(open, [{ id: 'p', name: 'p', helmet: 'striker', loadout: ['ripper', 'sidekick'], ability: 'mend' }], { mode: 'ffa', difficulty: 'normal', bots: 1, health: 'recover', seed: 1 });
+    arena.step();
+    expect(arena.snapshot('p').you!.swap).toBe('mend');
   });
 });

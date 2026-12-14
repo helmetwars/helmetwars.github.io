@@ -1,4 +1,5 @@
 import { env } from 'node:process';
+import { isDefaultName } from '@helmet-wars/shared';
 
 /**
  * Sends each finished online match's results to the leaderboard in Supabase. Only the server does
@@ -26,7 +27,7 @@ export const leaderboardOn = (): boolean => !!URL_BASE && !!KEY;
 
 /** Makes sure a player who has just joined an online room has a row, even with no kills or wins yet. Never stops anything. */
 export function ensurePlayer(name: string): void {
-  if (!leaderboardOn()) return;
+  if (!leaderboardOn() || isDefaultName(name)) return;
   void fetch(`${URL_BASE}/rest/v1/rpc/ensure_player`, {
     method: 'POST',
     headers: { apikey: KEY, authorization: `Bearer ${KEY}`, 'content-type': 'application/json' },
@@ -39,6 +40,7 @@ export function ensurePlayer(name: string): void {
 export async function recordResults(results: Result[]): Promise<void> {
   if (!leaderboardOn()) return;
   for (const r of results) {
+    if (isDefaultName(r.name)) continue;
     try {
       const response = await fetch(`${URL_BASE}/rest/v1/rpc/record_result`, {
         method: 'POST',

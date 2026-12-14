@@ -1,14 +1,45 @@
-import { PASS_REWARDS, PREMIUM, PREMIUM_REWARDS, SEASON, XP_PER_LEVEL, cosmetic, type Reward, type Track } from '@helmet-wars/shared';
+import { PASS_REWARDS, PREMIUM, PREMIUM_REWARDS, SEASON, SEASONS, XP_PER_LEVEL, cosmetic, type PastSeason, type Reward, type Track } from '@helmet-wars/shared';
 import { useState } from 'react';
-import { claimPass, levelOf, unlockPremium } from '../../game/core/progress';
+import { claimPass, tierOf, unlockPremium } from '../../game/core/progress';
 import { Icon } from '../icons';
 import { Bar, Currency, ItemArt, Picture, RewardArt, canAfford, rewardName, type MenuProps } from './common';
 
 /** What a reward cell says under its picture. */
 const amount = (reward: Reward) => (reward.kind === 'item' ? (cosmetic(reward.id)!.type === 'emote' ? 'Emote' : '') : reward.kind === 'xp' ? `+${reward.amount}` : reward.amount.toLocaleString('en'));
 
+/** What you took home from a season that has ended: items first, then the currency it added up to. */
+function Claimed({ past }: { past: PastSeason }) {
+  const season = SEASONS.find((s) => s.number === past.season);
+  if (!season) return null;
+  const rewards = [
+    ...past.claimedLevels.map((n) => season.free[n - 1]!),
+    ...past.claimedPremium.map((n) => season.premium[n - 1]!),
+  ];
+  const items = [...new Set([...(past.premium ? season.instant : []), ...rewards.flatMap((r) => (r.kind === 'item' ? [r.id] : []))])];
+  const total = (kind: 'coins' | 'gems') => rewards.reduce((sum, r) => sum + (r.kind === kind ? r.amount : 0), 0);
+  return (
+    <div className="past-season">
+      <h3 className="display">
+        <Icon name="check" /> Claimed from Season {season.number} <em>{season.name}</em>
+        <span>
+          {rewards.length} rewards · <Currency kind="coins" /> {total('coins').toLocaleString('en')} · <Currency kind="gems" /> {total('gems').toLocaleString('en')}
+        </span>
+      </h3>
+      <div>
+        {items.map((id) => (
+          <span key={id} title={cosmetic(id)!.name}>
+            <ItemArt item={cosmetic(id)!} />
+            <small>{cosmetic(id)!.name}</small>
+          </span>
+        ))}
+        {!items.length && <p>No items yet: just the currency above.</p>}
+      </div>
+    </div>
+  );
+}
+
 export function PassPage({ profile, refresh, open }: MenuProps) {
-  const { level, xp } = levelOf(profile);
+  const { level, xp } = tierOf(profile);
   const { wallet } = profile;
   const [confirm, setConfirm] = useState(false);
   const affordable = canAfford(wallet, PREMIUM.price);
@@ -35,7 +66,6 @@ export function PassPage({ profile, refresh, open }: MenuProps) {
       <Currency kind={PREMIUM.price.currency} /> {PREMIUM.price.amount}
     </>
   );
-  const prize = cosmetic('skin:gold-champion')!;
 
   return (
     <>
@@ -81,7 +111,7 @@ export function PassPage({ profile, refresh, open }: MenuProps) {
               {confirm ? 'Confirm' : price}
             </button>
           )}
-          <small>{wallet.premium ? 'Thanks for playing.' : 'Gems are earned by playing. No real money.'}</small>
+          <small>{wallet.premium ? 'Thanks for playing.' : affordable ? 'Gems are earned by playing. No real money.' : `${PREMIUM.price.amount - wallet.gems} more gems needed. Earned by playing.`}</small>
         </section>
       </div>
 
@@ -99,12 +129,6 @@ export function PassPage({ profile, refresh, open }: MenuProps) {
         <button className="claim-all display" disabled={!waiting.length} onClick={() => claim(waiting)}>
           <Icon name="gift" /> Claim all ({waiting.length})
         </button>
-        {!wallet.premium && (
-          <button className="gold upgrade display" disabled={!affordable} onClick={upgrade}>
-            <Icon name="crown" />
-            {!affordable ? `${PREMIUM.price.amount - wallet.gems} more gems for premium` : confirm ? 'Confirm upgrade' : 'Upgrade to premium'}
-          </button>
-        )}
       </div>
 
       <div className="ladder">
@@ -170,20 +194,15 @@ export function PassPage({ profile, refresh, open }: MenuProps) {
           </span>
         </div>
       </section>
-      <section className="pass-card finale">
-        <h3 className="display">
-          <Icon name="gift" /> Season reward
-        </h3>
-        <p className="display">
-          {prize.name}
-          <br />
-          Premium tier {PREMIUM_REWARDS.length}
-        </p>
-        <ItemArt item={prize} />
+      <section className="pass-card claimed-before">
+        {wallet.past.length ? (
+          wallet.past.map((past) => <Claimed key={past.season} past={past} />).reverse()
+        ) : (
+          <button className="yard-link" onClick={() => open('play')}>
+            <h3 className="display">Play matches to climb the pass</h3>
+          </button>
+        )}
       </section>
-      <button className="pass-card yard" onClick={() => open('play')}>
-        <h3 className="display">Maps: Scrapyard &amp; Sunscorch</h3>
-      </button>
     </>
   );
 }

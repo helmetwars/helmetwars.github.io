@@ -48,7 +48,7 @@ export class PlayerModel {
 
   constructor() {
     this.shadow = new THREE.Mesh(
-      new THREE.PlaneGeometry(HITBOX.halfWidth * 3.4, HITBOX.halfWidth * 3.4).rotateX(-Math.PI / 2),
+      new THREE.PlaneGeometry(HITBOX.radius * 2.55, HITBOX.radius * 2.55).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({ map: contactTexture(), color: '#1c1428', transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }),
     );
     this.shadow.position.y = 0.03;

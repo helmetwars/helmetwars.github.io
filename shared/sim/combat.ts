@@ -1,11 +1,12 @@
 import { HITBOX } from '../game-config/helmets';
+import { MOVEMENT } from '../game-config/movement';
 import type { WeaponConfig } from '../game-config/weapons';
 import type { Vec3 } from '../types';
 import { MELEE } from '../game-config/melee';
 /** Damage a sniper headshot deals: more than any player has, so it is always a one-shot kill. */
 export const SNIPER_ONE_SHOT = 1000;
 import { clamp, distance, lerp, spreadDirection, vec3 } from './math';
-import { hasLineOfSight, raycastSolid, raycastWorld, type Solid } from './world';
+import { hasLineOfSight, raycastWorld, type Solid } from './world';
 
 export interface HitTarget {
   id: string;
@@ -26,10 +27,31 @@ export function damageFalloff(cfg: WeaponConfig, dist: number): number {
   return lerp(1, cfg.minDamage, t);
 }
 
-export function hitboxOf(t: HitTarget): Solid {
-  const h = HITBOX.halfWidth;
-  const p = t.position;
-  return { kind: 'crate', min: vec3(p.x - h, p.y, p.z - h), max: vec3(p.x + h, p.y + t.height, p.z + h) };
+/** Where the middle of someone's helmet is, which is the middle of what you can hit. */
+export function hitCentre(t: HitTarget): Vec3 {
+  return vec3(t.position.x, t.position.y + HITBOX.centre - (MOVEMENT.standHeight - t.height) * HITBOX.crouchDrop, t.position.z);
+}
+
+export const isCrit = (t: HitTarget, at: Vec3): boolean => at.y >= hitCentre(t).y + HITBOX.critAbove;
+
+/** Where a ray from `origin` along the unit vector `dir` strikes this helmet, if it does so within `max`. */
+export function raycastHelmet(origin: Vec3, dir: Vec3, t: HitTarget, max: number): { distance: number; normal: Vec3 } | null {
+  const c = hitCentre(t);
+  const x = origin.x - c.x;
+  const y = origin.y - c.y;
+  const z = origin.z - c.z;
+  const along = x * dir.x + y * dir.y + z * dir.z;
+  const gap = along * along - (x * x + y * y + z * z - HITBOX.radius * HITBOX.radius);
+  if (gap < 0) return null;
+  const root = Math.sqrt(gap);
+  // Gone past it entirely.
+  if (-along + root < 0) return null;
+  const distance = Math.max(0, -along - root);
+  if (distance > max) return null;
+  return {
+    distance,
+    normal: vec3((x + dir.x * distance) / HITBOX.radius, (y + dir.y * distance) / HITBOX.radius, (z + dir.z * distance) / HITBOX.radius),
+  };
 }
 
 /** Server-side hit resolution for one trigger pull. Targets must exclude the shooter. */
@@ -49,7 +71,7 @@ export function resolveShot(
     let nearest = wall ? wall.distance : cfg.range;
     let victim: HitTarget | null = null;
     for (const t of targets) {
-      const hit = raycastSolid(origin, dir, hitboxOf(t), nearest);
+      const hit = raycastHelmet(origin, dir, t, nearest);
       if (hit && hit.distance < nearest) {
         nearest = hit.distance;
         victim = t;
@@ -59,7 +81,7 @@ export function resolveShot(
     let damage = 0;
     let crit = false;
     if (victim) {
-      crit = end.y >= victim.position.y + victim.height * HITBOX.critFrom;
+      crit = isCrit(victim, end);
       // A sniper hit to the head (or middle) is a one-shot kill.
       damage = crit && cfg.category === 'sniper' ? SNIPER_ONE_SHOT : cfg.damage * damageFalloff(cfg, nearest) * (crit ? cfg.critMultiplier : 1);
     }

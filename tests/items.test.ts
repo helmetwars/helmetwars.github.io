@@ -95,7 +95,7 @@ describe('items', () => {
     s.boosts.armor = 5;
     damagePlayer(s, 50);
     expect(s.shield).toBe(0);
-    expect(s.health).toBe(110);
+    expect(s.health).toBe(85);
   });
 
   it('heals on the healing station', () => {

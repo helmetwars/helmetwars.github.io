@@ -1,7 +1,8 @@
 import { clamp, emptyInput, type InputCommand } from '@helmet-wars/shared';
+import { lockMouse } from '../core/mouse';
 import { TOUCH, TOUCH_LOOK } from '../core/touch';
 
-export type Action = 'forward' | 'back' | 'left' | 'right' | 'jump' | 'aim' | 'slide' | 'interact' | 'fire' | 'reload' | 'weapon1' | 'weapon2' | 'weapon3' | 'grenade' | 'emote' | 'melee' | 'ability' | 'decoy';
+export type Action = 'forward' | 'back' | 'left' | 'right' | 'jump' | 'aim' | 'slide' | 'interact' | 'fire' | 'reload' | 'weapon1' | 'weapon2' | 'weapon3' | 'grenade' | 'emote' | 'melee' | 'ability' | 'decoy' | 'burn';
 
 /** Key codes per action. C doubles for slide because browsers reserve Ctrl+W. */
 export const DEFAULT_BINDINGS: Record<Action, string[]> = {
@@ -25,6 +26,7 @@ export const DEFAULT_BINDINGS: Record<Action, string[]> = {
   melee: ['KeyV'],
   ability: ['KeyX'],
   decoy: ['KeyH'],
+  burn: ['KeyG'],
 };
 
 const MAX_PITCH = Math.PI / 2 - 0.02;
@@ -80,6 +82,14 @@ export class PlayerInput {
     if (this.enabled) this.scroll = Math.sign(step);
   }
 
+  /** A controller's stick turns by an angle; your sensitivity scales it around the usual value. */
+  turnBy(yaw: number, pitch: number): void {
+    if (!this.enabled) return;
+    const scale = (this.sensitivity() / 2.2) * (this.aiming ? this.aimScale : 1);
+    this.yaw -= yaw * scale;
+    this.pitch = clamp(this.pitch - pitch * scale, -MAX_PITCH, MAX_PITCH);
+  }
+
   private turn(dx: number, dy: number): void {
     if (!this.enabled) return;
     const scale = (this.sensitivity() / 1000) * (this.aiming ? this.aimScale : 1);
@@ -122,13 +132,20 @@ export class PlayerInput {
       (e) => {
         if (TOUCH) return;
         this.rightHeld ||= this.enabled && e.button === 2;
+        // The middle and side buttons can be bound to anything; the side ones must not turn the page back.
+        const extra = `Mouse${e.button}`;
+        if (e.button !== 0 && e.button !== 2 && this.enabled && Object.values(this.bindings).flat().includes(extra)) {
+          e.preventDefault();
+          this.held.add(extra);
+          this.tapped.add(extra);
+        }
         if (!this.enabled || e.button !== 0) return;
         if (document.pointerLockElement === this.target) {
           this.held.add('Mouse0');
           this.tapped.add('Mouse0');
         } else {
           // Without pointer lock a left drag looks around, so it must not fire; ask to capture the mouse instead.
-          Promise.resolve(this.target.requestPointerLock()).catch(() => {});
+          lockMouse(this.target);
         }
       },
       { signal },
@@ -137,7 +154,8 @@ export class PlayerInput {
       'mouseup',
       (e) => {
         if (e.button === 2) this.rightHeld = false;
-        if (e.button === 0) this.held.delete('Mouse0');
+        if (e.button !== 2) this.held.delete(`Mouse${e.button}`);
+        if (e.button > 2) e.preventDefault();
       },
       { signal },
     );

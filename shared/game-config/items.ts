@@ -15,11 +15,11 @@ export interface ItemConfig {
 /** From the owner's "Items & Utilities" reference sheet. */
 export const ITEMS: Record<ItemKind, ItemConfig> = {
   health: { name: 'Health pack', note: '+25 health', model: 'hw_item_health', color: '#4BE04B', respawn: 20 },
-  shield: { name: 'Shield', note: '+25 shield', model: 'hw_item_shield', color: '#3AA8FF', respawn: 25 },
+  shield: { name: 'Shield', note: '+35 shield', model: 'hw_item_shield', color: '#3AA8FF', respawn: 25 },
   speed: { name: 'Speed boost', note: '25% faster for 8 s', model: 'hw_item_speed', color: '#E6FF2E', respawn: 30 },
   jump: { name: 'Jump boost', note: 'Higher jumps for 8 s', model: 'hw_item_jump', color: '#B24BFF', respawn: 30 },
   damage: { name: 'Damage boost', note: '25% more damage for 8 s', model: 'hw_item_damage', color: '#FF3B30', respawn: 45 },
-  refresh: { name: 'Ability refresh', note: 'Helmet abilities are not built yet', model: 'hw_item_refresh', color: '#24CEDD', respawn: 30 },
+  refresh: { name: 'Ability refresh', note: 'Not placed on any map yet', model: 'hw_item_refresh', color: '#24CEDD', respawn: 30 },
   frag: { name: 'Frag grenades', note: '3 frags. Q to throw', model: 'hw_grenade_frag', color: '#FF5A2E', respawn: 25 },
   flash: { name: 'Flash grenades', note: '3 flash grenades. Q to throw', model: 'hw_grenade_impulse', color: '#35D2FF', respawn: 25 },
   smoke: { name: 'Smoke grenades', note: '3 smoke. Q to throw', model: 'hw_grenade_smoke', color: '#C9D2E0', respawn: 25 },
@@ -35,10 +35,10 @@ export const STATIONS: Record<StationKind, { name: string; model: string; color:
 };
 
 export const ITEM_RULES = {
-  maxHealth: 125,
-  maxShield: 50,
+  maxHealth: 100,
+  maxShield: 35,
   healthRestore: 25,
-  shieldAmount: 25,
+  shieldAmount: 35,
   overlordDuration: 15,
   speedDuration: 8,
   jumpDuration: 8,

@@ -1,14 +1,14 @@
 import { DIFFICULTIES, HEALTH_MODES, MAPS, MAP_IDS, MODES, type DifficultyId, type HealthMode, type HelmetId, type ModeId } from '@helmet-wars/shared';
 import { Icon } from '../icons';
 import { BotChoice, Dropdown, MAP_NOTES } from './choices';
-import { Picture, TeamChoice, type MenuProps } from './common';
+import { BLOCKED, Picture, TeamChoice, type MenuProps } from './common';
 
 /** Bot names and helmets as the match will assign them. */
 const ROSTER: [string, HelmetId][] = [
   ['Rivet', 'volt'], ['Bolt', 'jet'], ['Sprocket', 'phantom'], ['Crank', 'titan'], ['Torque', 'knight'], ['Gasket', 'astro'], ['Piston', 'viking'],
 ];
 
-export function RoomPage({ settings, change, open, loading, play }: MenuProps) {
+export function RoomPage({ settings, change, open, loading, blocked, play }: MenuProps) {
   // A room needs a concrete mode.
   const mode: ModeId = settings.mode === 'custom' ? 'ffa' : settings.mode;
   const teamMode = MODES[mode].teams;
@@ -49,15 +49,7 @@ export function RoomPage({ settings, change, open, loading, play }: MenuProps) {
       </>
     );
   } else {
-    const all = [mine, ...bots];
-    const half = Math.ceil(all.length / 2);
-    teams = (
-      <>
-        {team('Players', 'a', all.slice(0, half))}
-        <b className="versus display">+</b>
-        {team('Players', 'b', all.slice(half))}
-      </>
-    );
+    teams = team('Players', 'a', [mine, ...bots]);
   }
 
   return (
@@ -69,7 +61,7 @@ export function RoomPage({ settings, change, open, loading, play }: MenuProps) {
         <h1 className="display">Custom room</h1>
         <span className="code">Against bots</span>
       </header>
-      <div className="teams">{teams}</div>
+      <div className={teamMode ? 'teams' : 'teams one'}>{teams}</div>
       <div className="room-setup">
         <figure>
           <img src={`${import.meta.env.BASE_URL}ui/${settings.map}.jpg`} alt="" />
@@ -78,7 +70,7 @@ export function RoomPage({ settings, change, open, loading, play }: MenuProps) {
           </figcaption>
         </figure>
         <div className="panel options">
-          <Dropdown label="Mode" value={mode} options={(['ffa', 'teams', 'hill', 'capture', 'boss', 'snipers', 'tools'] as const).map((id) => ({ id: id as ModeId, name: MODES[id].name, note: MODES[id].note }))} pick={(mode) => change({ mode })} />
+          <Dropdown label="Mode" value={mode} options={(['heist', 'ffa', 'teams', 'hill', 'capture', 'boss', 'snipers', 'tools'] as const).map((id) => ({ id: id as ModeId, name: MODES[id].name, note: MODES[id].note }))} pick={(mode) => change({ mode })} />
           {MAP_IDS.length > 1 && <Dropdown label="Map" value={settings.map} options={MAP_IDS.map((id) => ({ id, name: MAPS[id].name, note: MAP_NOTES[id] }))} pick={(map) => change({ map })} />}
           <BotChoice count={bots.length} least={teamMode ? 1 : 0} most={7} pick={(bots) => change({ bots })} />
           <Dropdown label="Bot difficulty" value={settings.difficulty} off={bots.length === 0} options={(Object.keys(DIFFICULTIES) as DifficultyId[]).map((id) => ({ id, name: DIFFICULTIES[id].name }))} pick={(difficulty) => change({ difficulty })} />
@@ -86,13 +78,13 @@ export function RoomPage({ settings, change, open, loading, play }: MenuProps) {
         </div>
         <button
           className="primary start display"
-          disabled={loading}
+          disabled={loading || blocked}
           onClick={() => {
             change({ mode });
             play(true);
           }}
         >
-          <Icon name="play" /> Start match
+          <Icon name="play" /> {blocked ? BLOCKED : loading ? 'Loading…' : 'Start match'}
         </button>
       </div>
       <div className="room-share">

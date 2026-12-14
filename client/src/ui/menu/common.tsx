@@ -1,4 +1,4 @@
-import { WEAPONS, type NetProfile, cosmetic, owns, type Cosmetic, type Reward, type Wallet, type WeaponId } from '@helmet-wars/shared';
+import { SEASON, WEAPONS, type NetProfile, cosmetic, owns, type Cosmetic, type Reward, type Wallet, type WeaponId } from '@helmet-wars/shared';
 import type { CSSProperties, ReactNode } from 'react';
 import type { Look as GameLook } from '../../game/core/Game';
 import type { Session, SessionState } from '../../game/networking/session';
@@ -23,6 +23,9 @@ export interface Online {
   you(): NetProfile;
 }
 
+/** Shown on a play button that cannot work. */
+export const BLOCKED = '3D is blocked';
+
 export interface MenuProps {
   online: Online;
   settings: Settings;
@@ -32,6 +35,8 @@ export interface MenuProps {
   refresh(): void;
   open(tab: Tab): void;
   loading: boolean;
+  /** 3D graphics could not start, so nothing can be played. */
+  blocked: boolean;
   /** Starts a match with the saved setup, or free practice. */
   /** Starts a match, or practice: alone, or with the tutorial. */
   play(match: boolean, lesson?: boolean): void;
@@ -109,7 +114,7 @@ const KINDS: Record<Cosmetic['type'], string> = {
 export const describe = (item: Cosmetic) => DESCRIPTIONS[item.id] ?? `${KINDS[item.type]} Looks only: it never changes combat.`;
 
 export const Bar = ({ value, max }: { value: number; max: number }) => (
-  <span className="bar">
+  <span className="bar" role="meter" aria-label="Progress" aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.min(value, max)}>
     <i style={{ width: `${Math.min(100, (value / max) * 100)}%` }} />
   </span>
 );
@@ -154,7 +159,7 @@ export function Rail<T extends string>({ options, value, pick }: { options: [T, 
   );
 }
 
-export const Currency = ({ kind }: { kind: 'coins' | 'gems' }) => (kind === 'coins' ? <Coin /> : <Icon name="gem" />);
+export const Currency = ({ kind }: { kind: 'coins' | 'gems' }) => (kind === 'coins' ? <Coin /> : <Icon name="gem" label="gems" />);
 
 /** An item's picture; an emote is shown as the helmet doing it. */
 export function ItemArt({ item }: { item: Cosmetic }) {
@@ -216,8 +221,11 @@ export function unequip(settings: Settings, item: Cosmetic): Partial<Settings> {
   return { wrap: '' };
 }
 
-export function sourceOf(item: Cosmetic): 'shop' | 'pass' {
-  return item.price ? 'shop' : 'pass';
+/** Where a locked item comes from now. 'ended': only an earlier season's pass gave it. */
+export function sourceOf(item: Cosmetic): 'shop' | 'pass' | 'ended' {
+  if (item.price) return 'shop';
+  const running = [...SEASON.free, ...SEASON.premium].some((r) => r.kind === 'item' && r.id === item.id) || SEASON.instant.includes(item.id);
+  return running ? 'pass' : 'ended';
 }
 
 export const canAfford = (wallet: Wallet, price: { currency: 'coins' | 'gems'; amount: number }) => wallet[price.currency] >= price.amount;

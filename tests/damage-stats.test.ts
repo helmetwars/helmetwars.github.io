@@ -7,7 +7,7 @@ function duel() {
   const b = match.addPlayer('b', 'B');
   for (const p of [a, b]) {
     p.alive = true;
-    p.health = 125;
+    p.health = 100;
     p.protection = 0;
   }
   return { match, a, b };

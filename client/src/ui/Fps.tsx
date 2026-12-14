@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react';
-import { loadSettings } from '../game/core/settings';
 import { ping } from '../game/networking/session';
 
 /** Frames per second, ping (online only) and your name, top left, on every screen. */
-export function Fps() {
+export function Fps({ name }: { name: string }) {
   const [fps, setFps] = useState(0);
-  const [name] = useState(() => loadSettings().name);
   useEffect(() => {
     let frames = 0;
     let since = performance.now();
@@ -27,4 +25,14 @@ export function Fps() {
       {fps} FPS · {ping.ms === null ? 'ping --' : `${ping.ms} ms`} · {name}
     </div>
   );
+}
+
+/** Ping alone, for online play with the FPS bar off. Nothing shows without a connection. */
+export function Ping() {
+  const [ms, setMs] = useState(ping.ms);
+  useEffect(() => {
+    const timer = setInterval(() => setMs(ping.ms), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return ms === null ? null : <p className="fps">{ms} ms</p>;
 }

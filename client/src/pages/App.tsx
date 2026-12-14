@@ -1,9 +1,12 @@
-import { MAPS, MAP_IDS, cosmetic, owns, type Activity, type NetProfile } from '@helmet-wars/shared';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lockKeysInFullscreen, lockMouse } from '../game/core/mouse';
+import { rumble } from '../game/movement/gamepad';
+import { hudScale } from '../game/player/portrait';
+import { MAPS, cosmetic, owns, type Activity, type NetProfile } from '@helmet-wars/shared';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { sound } from '../game/audio/sound';
 import { KillBanner } from '../ui/KillBanner';
 import { Game, type Kill, type Downed, type HudState, type MatchResult, type ShotFeedback } from '../game/core/Game';
-import { preloadFiles } from '../game/core/preload';
+import { preloadFiles, preloadRest } from '../game/core/preload';
 import { loadProfile, recordActivity, recordResult } from '../game/core/progress';
 import { hasName, markNamed } from '../game/core/reset';
 import { submitResult } from '../game/core/leaderboard';
@@ -20,9 +23,10 @@ import { NameFirst } from '../ui/NameFirst';
 import { Pause } from '../ui/Pause';
 import { Redeploy } from '../ui/Redeploy';
 import { Results } from '../ui/Results';
-import { Fps } from '../ui/Fps';
+import { Fps, Ping } from '../ui/Fps';
 import { Stage } from '../ui/Stage';
 import { TouchControls } from '../ui/TouchControls';
+import { NoGraphics } from '../ui/NoGraphics';
 
 type Phase = 'loading' | 'menu' | 'playing' | 'paused' | 'down' | 'results';
 
@@ -46,7 +50,7 @@ function ownedOnly(settings: Settings): Settings {
 /** How others see you online. */
 function netProfile(): NetProfile {
   const s = ownedOnly(loadSettings());
-  return { name: s.name, helmet: s.helmet, skin: s.skins[s.helmet] ?? '', wrap: s.wrap, tool: s.tool, tracer: s.tracer, finisher: s.finisher, loadout: s.loadout };
+  return { name: s.name, helmet: s.helmet, ability: s.ability, skin: s.skins[s.helmet] ?? '', wrap: s.wrap, tool: s.tool, tracer: s.tracer, finisher: s.finisher, loadout: s.loadout };
 }
 
 /** A room code in the address, from an invite link. */
@@ -67,10 +71,14 @@ export function App() {
   const [settings, setSettings] = useState(() => ownedOnly(loadSettings()));
   const [profile, setProfile] = useState(loadProfile);
   const [problem, setProblem] = useState('');
+  /** 3D could not start: the menus work, the play buttons do not. */
+  const [no3d, setNo3d] = useState(false);
+  const [no3dCard, setNo3dCard] = useState(false);
   /** A new player in this browser has not chosen a name yet. */
   const [named, setNamed] = useState(hasName);
   const [hit, setHit] = useState<(ShotFeedback & { id: number }) | null>(null);
-  const [hurt, setHurt] = useState<{ id: number; angle: number | null } | null>(null);
+  /** The newest hits on you, at most three, each fading on its own. */
+  const [hurts, setHurts] = useState<{ id: number; angle: number | null; strength: number }[]>([]);
   const [down, setDown] = useState<Downed | null>(null);
   /** The menu opened over the respawn screen. */
   const [overDown, setOverDown] = useState(false);
@@ -78,6 +86,25 @@ export function App() {
   const [result, setResult] = useState<MatchResult | null>(null);
   /** Whether the current session is a match rather than practice. */
   const inMatch = useRef(true);
+
+  // Ask before closing the tab, only in the middle of a match.
+  useEffect(() => {
+    if (!inMatch.current || !['playing', 'paused', 'down'].includes(phase)) return;
+    const ask = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', ask);
+    return () => window.removeEventListener('beforeunload', ask);
+  }, [phase]);
+
+  // The HUD follows your size setting and the height of the screen.
+  useEffect(() => {
+    const fit = () => {
+      hudScale.value = TOUCH ? 1 : settings.hudScale * Math.min(1.25, Math.max(0.85, window.innerHeight / 900));
+      document.documentElement.style.setProperty('--hud', String(hudScale.value));
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [settings.hudScale]);
 
   const pause = useCallback(() => {
     const g = game.current;
@@ -90,24 +117,39 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    const block = (what: string, error: unknown) => {
+      // The raw error is for developers only.
+      console.error(what, error);
+      setNo3d(true);
+      setNo3dCard(true);
+      setPhase('menu');
+      splashDone();
+    };
     let instance: Game;
     try {
       instance = new Game(canvas.current!, ownedOnly(loadSettings()));
     } catch (error) {
-      setProblem(`Could not start 3D graphics: ${String(error)}`);
-      splashDone();
+      block('Could not start 3D graphics', error);
       return;
     }
     game.current = instance;
     const free = () => document.pointerLockElement && document.exitPointerLock();
     instance.onHud = setHud;
     let hits = 0;
+    // Quick hits add up into one rising number.
+    let stack = { at: 0, damage: 0, crit: false };
     instance.onHit = (shot) => {
       // An elimination has its own sound.
-      if (!shot.destroyed) sound.hit();
-      setHit({ ...shot, id: ++hits });
+      if (!shot.destroyed) {
+        sound.hit();
+        rumble('hit');
+      }
+      const now = performance.now();
+      const fresh = now - stack.at > 600;
+      stack = { at: shot.destroyed ? 0 : now, damage: (fresh ? 0 : stack.damage) + shot.damage, crit: (!fresh && stack.crit) || !!shot.crit };
+      setHit({ ...shot, damage: Math.round(stack.damage), crit: stack.crit, id: ++hits });
     };
-    instance.onHurt = (angle) => setHurt({ angle, id: ++hits });
+    instance.onHurt = (angle, amount) => setHurts((now) => [...now.slice(-2), { angle, strength: Math.min(1, Math.max(0.3, amount / 45)), id: ++hits }]);
     instance.onKill = (made) => setKill({ ...made, id: ++hits });
     instance.onActivity = (activity: Activity) => setProfile(recordActivity(activity));
     instance.onDown = (by) => {
@@ -142,33 +184,39 @@ export function App() {
     };
     // Everything is fetched and built behind the loading screen, so the menu opens ready to play.
     const load = async () => {
-      await preloadFiles((share) => splashProgress(share * 0.85, 'Downloading'));
+      await preloadFiles(loadSettings().helmet, (share) => splashProgress(share * 0.85, 'Downloading'));
       if (game.current !== instance) return [];
-      splashProgress(0.88, 'Building the yard');
-      const missing = await instance.start();
-      for (const [i, map] of MAP_IDS.entries()) {
-        splashProgress(0.92 + (i / MAP_IDS.length) * 0.08, 'Building the maps');
-        await instance.preload(map);
-      }
-      return missing;
+      splashProgress(0.9, 'Building the yard');
+      // Only the chosen map now; another is built when you pick it.
+      return instance.start();
     };
     load().then(
       (missing) => {
         if (game.current !== instance) return;
-        if (missing.length) setProblem(`${missing.length} models not built yet: showing block placeholders.`);
+        if (import.meta.env.DEV && missing.length) setProblem(`${missing.length} models not built yet: showing block placeholders.`);
         setPhase('menu');
         setHud(instance.hud());
         splashProgress(1, 'Ready');
         splashDone();
+        void preloadRest(loadSettings().helmet);
       },
       (error) => {
-        setProblem(`Could not load the map: ${String(error)}`);
-        splashDone();
+        if (game.current === instance) block('Could not load the game', error);
       },
     );
     // Losing pointer lock (Escape) pauses the game.
     const lockChanged = () => !document.pointerLockElement && pause();
-    const escape = (e: KeyboardEvent) => e.code === 'Escape' && pause();
+    // With the keyboard locked in fullscreen, Escape reaches the page and the mouse has to be freed here.
+    const escape = (e: KeyboardEvent) => {
+      if (e.code !== 'Escape') return;
+      pause();
+      free();
+    };
+    instance.onPadPause = () => {
+      pause();
+      free();
+    };
+    const unlockKeys = lockKeysInFullscreen();
     document.addEventListener('pointerlockchange', lockChanged);
     // Leaving the page on a phone is its way of pausing.
     const hidden = () => TOUCH && document.hidden && pause();
@@ -178,6 +226,7 @@ export function App() {
       document.removeEventListener('pointerlockchange', lockChanged);
       document.removeEventListener('visibilitychange', hidden);
       window.removeEventListener('keydown', escape);
+      unlockKeys();
       instance.dispose();
       game.current = null;
     };
@@ -186,7 +235,7 @@ export function App() {
   // Others see changes you make to your look while waiting in a room.
   useEffect(() => {
     if (session.current.state.status === 'lobby') session.current.profile(netProfile());
-  }, [settings.name, settings.helmet, settings.skins, settings.wrap, settings.tool, settings.tracer, settings.finisher, settings.loadout]);
+  }, [settings.name, settings.helmet, settings.ability, settings.skins, settings.wrap, settings.tool, settings.tracer, settings.finisher, settings.loadout]);
 
   // Get the room's map ready while waiting, so the match starts at once.
   const roomMap = net.room?.settings.map;
@@ -204,8 +253,11 @@ export function App() {
   const home = phase === 'menu' || phase === 'loading';
   useEffect(() => {
     game.current?.showMenu(home);
-    // The home screen is quiet.
-    sound.mute(home);
+    // The home screen is quiet, and so is a tab you are not looking at.
+    const quiet = () => sound.mute(home || document.hidden);
+    quiet();
+    document.addEventListener('visibilitychange', quiet);
+    return () => document.removeEventListener('visibilitychange', quiet);
   }, [home]);
   useEffect(() => {
     document.documentElement.classList.toggle('calm', settings.reduceMotion);
@@ -223,7 +275,7 @@ export function App() {
     // On a phone there is no mouse to capture; go full screen and sideways instead.
     if (TOUCH) goLandscape();
     // Refusal is fine: drag-to-look still works.
-    else Promise.resolve(canvas.current!.requestPointerLock()).catch(() => {});
+    else lockMouse(canvas.current!);
   }, []);
 
   useEffect(() => {
@@ -231,16 +283,27 @@ export function App() {
     link.onChange = setNet;
     link.onStart = async (start) => {
       const g = game.current;
-      if (!g) return;
+      const giveUp = (reason: string) => {
+        link.leave();
+        setRemote(false);
+        setTab('online');
+        setProblem(reason);
+      };
+      if (!g) return giveUp('Left the room: 3D graphics are not available in this browser.');
       const match = new RemoteMatch(link, link.state.you, start.mode, start.scoreLimit, start.state, MAPS[start.map]);
       g.applySettings(ownedOnly(loadSettings()));
-      await g.useMap(start.map);
+      try {
+        await g.useMap(start.map);
+      } catch (error) {
+        console.error('Could not load the map', error);
+        return giveUp('Left the room: the map did not load. Check your connection and join again.');
+      }
       // You may have left while the map was loading.
       if (game.current !== g || link.state.status === 'idle') return;
       g.beginOnline(match);
       setRemote(true);
       setHit(null);
-      setHurt(null);
+      setHurts([]);
       setResult(null);
       g.setPreview(null);
       g.showMenu(false);
@@ -281,7 +344,7 @@ export function App() {
   /** Starts a match or practice with the saved settings. */
   const play = async (match: boolean, lesson = false) => {
     const g = game.current;
-    if (!g) return;
+    if (!g || no3d) return setProblem('The game cannot start: 3D graphics are not available in this browser.');
     inMatch.current = match;
     // Starting a match of your own leaves any online room.
     session.current.leave();
@@ -291,13 +354,14 @@ export function App() {
     try {
       await g.useMap(latest.map);
     } catch (error) {
-      setProblem(`Could not load the map: ${String(error)}`);
+      console.error('Could not load the map', error);
+      setProblem('The map did not load. Check your connection and try again.');
       return;
     }
     if (lesson) g.beginTutorial();
     else g.begin(match);
     setHit(null);
-    setHurt(null);
+    setHurts([]);
     setKill(null);
     g.setPreview(null);
     g.showMenu(false);
@@ -308,14 +372,14 @@ export function App() {
     setOverDown(false);
     game.current?.redeploy();
     setHit(null);
-    setHurt(null);
+    setHurts([]);
     resume();
   }, [resume]);
 
   /** Changes sides and drops back into the match. */
   const switchTeam = () => {
     game.current?.switchTeam();
-    setHurt(null);
+    setHurts([]);
     resume();
   };
 
@@ -345,8 +409,16 @@ export function App() {
   return (
     <main className={TOUCH ? 'touch' : undefined}>
       <canvas ref={canvas} />
-      <Fps />
-      {problem && phase !== 'playing' && <p className="problem">{problem}</p>}
+      {settings.showFps ? <Fps name={settings.name} /> : <Ping />}
+      {problem && phase !== 'playing' && (
+        <p className="problem" role="alert">
+          {problem}
+          <button aria-label="Close message" onClick={() => setProblem('')}>
+            ✕
+          </button>
+        </p>
+      )}
+      {no3dCard && <NoGraphics close={() => setNo3dCard(false)} />}
       {phase === 'playing' && hud && <Hud hud={hud} onAirdrop={(gun) => game.current?.takeAirdrop(gun)} />}
       {phase === 'playing' && hud && loadSettings().emoteButton && (
         <button className="emote-button display" aria-label="Emote" onClick={() => game.current?.requestEmote()}>
@@ -354,15 +426,27 @@ export function App() {
         </button>
       )}
       {TOUCH && phase === 'playing' && hud && game.current && <TouchControls input={game.current.input} hud={hud} pause={pause} />}
-      {phase === 'playing' && hurt && <div key={`edge-${hurt.id}`} className="hurt-edge" />}
-      {phase === 'playing' && hurt && hurt.angle !== null && (
-        <div key={hurt.id} className="hurt" style={{ rotate: `${hurt.angle}rad` }}>
-          <i />
-        </div>
+      {/* Your visor cracks as you go down. */}
+      {phase === 'down' && (
+        <svg className="death-crack" viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden>
+          <path d="M62 24 L48 0 M62 24 L100 8 M62 24 L100 46 M62 24 L74 60 M62 24 L30 60 M62 24 L0 34 M62 24 L12 0 M50 14 L66 8 L82 17 L80 36 L68 44 L48 40 L44 26 L50 14" />
+        </svg>
       )}
+      {phase === 'playing' && hurts.length > 0 && (
+        <div key={`edge-${hurts.at(-1)!.id}`} className="hurt-edge" style={{ '--strength': hurts.at(-1)!.strength } as CSSProperties} />
+      )}
+      {phase === 'playing' &&
+        hurts.map(
+          (hurt) =>
+            hurt.angle !== null && (
+              <div key={hurt.id} className="hurt" style={{ rotate: `${hurt.angle}rad` }} onAnimationEnd={() => setHurts((now) => now.filter((h) => h.id !== hurt.id))}>
+                <i />
+              </div>
+            ),
+        )}
       {/* The key restarts the fade for every hit. */}
       {phase === 'playing' && hit && (
-        <div key={hit.id} className={hit.destroyed ? 'hit destroyed' : 'hit'}>
+        <div key={hit.id} className={`hit${hit.destroyed ? ' destroyed' : ''}${hit.crit ? ' crit' : ''}`}>
           <i />
           <i />
           <b>{hit.damage}</b>
@@ -371,6 +455,11 @@ export function App() {
       {net.reconnecting && remote && (
         <p className="reconnect" role="status">
           Reconnecting…
+        </p>
+      )}
+      {net.closing !== undefined && remote && (
+        <p className="reconnect" role="status">
+          Server updating. Back to the menu in {net.closing} s
         </p>
       )}
       {phase === 'playing' && kill && <KillBanner key={kill.id} kill={kill} />}
@@ -391,6 +480,7 @@ export function App() {
             profile={profile}
             refresh={() => setProfile(loadProfile())}
             loading={phase === 'loading'}
+            blocked={no3d}
             play={play}
             settings={settings}
             change={change}

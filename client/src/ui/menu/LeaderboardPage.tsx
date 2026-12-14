@@ -1,3 +1,4 @@
+import { censored } from '@helmet-wars/shared';
 import { useEffect, useState } from 'react';
 import { Icon } from '../icons';
 import { careerOf, type Career } from '../../game/core/career';
@@ -49,8 +50,21 @@ export function LeaderboardPage(_props: MenuProps) {
           <button className="view display" onClick={() => setReload((n) => n + 1)}>Refresh</button>
         </div>
         {state.status === 'off' && <p className="status">The leaderboard is not connected yet.</p>}
-        {state.status === 'loading' && <p className="status">Loading…</p>}
-        {state.status === 'error' && <p className="status bad">Could not load the leaderboard. Try Refresh.</p>}
+        {state.status === 'loading' && (
+          <ol className="lb-list lb-skeleton" role="status" aria-label="Loading the leaderboard">
+            {Array.from({ length: 8 }, (_, i) => (
+              <li key={i} />
+            ))}
+          </ol>
+        )}
+        {state.status === 'error' && (
+          <div className="lb-error" role="alert">
+            <p className="status bad">The leaderboard did not load. Check your connection.</p>
+            <button className="view display" onClick={() => setReload((n) => n + 1)}>
+              Try again
+            </button>
+          </div>
+        )}
         {state.status === 'ready' && !state.rows.length && <p className="status">No online matches recorded yet.</p>}
         {state.status === 'ready' && state.rows.length > 0 && (
           <ol className="lb-list">
@@ -63,9 +77,9 @@ export function LeaderboardPage(_props: MenuProps) {
             </li>
             {state.rows.map((row, i) => (
               <li key={row.name}>
-                <button className={`lb-row${picked?.name === row.name ? ' open' : ''}`} onClick={() => setPicked(row)} aria-label={`Career of ${row.name}`}>
+                <button className={`lb-row${picked?.name === row.name ? ' open' : ''}`} onClick={() => setPicked(row)} aria-label={`Career of ${censored(row.name)}`}>
                   <span className="lb-rank">{i === 0 ? <Icon name="crown" /> : i + 1}</span>
-                  <span className="lb-name">{row.name}</span>
+                  <span className="lb-name">{censored(row.name)}</span>
                   <span>{row.kills}</span>
                   <span>{row.deaths}</span>
                   <span>{row.wins}</span>
@@ -77,11 +91,11 @@ export function LeaderboardPage(_props: MenuProps) {
       </section>
       {picked && (
         <div className="closer career-closer" onClick={() => setPicked(null)}>
-          <div className="panel career-card" role="dialog" aria-label={`Career of ${picked.name}`} onClick={(e) => e.stopPropagation()}>
+          <div className="panel career-card" role="dialog" aria-label={`Career of ${censored(picked.name)}`} onClick={(e) => e.stopPropagation()}>
             <button className="shut" aria-label="Close" onClick={() => setPicked(null)}>
               ✕
             </button>
-            <h2 className="display career-name">{picked.name}</h2>
+            <h2 className="display career-name">{censored(picked.name)}</h2>
             <CareerTiles row={picked} />
           </div>
         </div>

@@ -17,7 +17,8 @@ import {
 import { chestOf, meleeReach, resolveShot, type HitTarget, type PelletResult } from './combat';
 import { MELEE } from '../game-config/melee';
 import { ABILITY_RULES, type AbilityId } from '../game-config/abilities';
-import { abilityImpulse, abilityOf, stepAbility, useAbility } from './abilities';
+import { abilityImpulse, abilityOf, burnHelmet, stepAbility, useAbility } from './abilities';
+import { scatter, stepHeist, type Stacked } from './heist';
 import { createWeaponState, currentWeapon, evolve, stepWeapon, tierFor, type WeaponState } from './weapons';
 import { createObjective, stepDrops, stepObjective, type Drop, type Objective } from './objectives';
 import type { Smoke } from './grenades';
@@ -50,6 +51,10 @@ export interface PlayerState {
   abilityWait: number;
   cloak: number;
   slow: number;
+  /** Seconds left of the Rush ability. */
+  rush: number;
+  /** A Season 2 ability chosen instead of the helmet's own. */
+  swap?: AbilityId;
   /** Damage the ability's shield will still soak up. */
   guard: number;
   guardTime: number;
@@ -80,6 +85,10 @@ export interface PlayerState {
   home: HelmetId;
   /** Score from holding an objective, in modes scored that way. */
   points: number;
+  /** Helmet Heist: helmets carried on top of your own, oldest first. */
+  stack: Stacked[];
+  /** Helmet Heist: seconds spent banking on the compactor. */
+  banking: number;
   /** How many times the usual health: only the boss has more than 1. */
   vigor: number;
 }
@@ -98,7 +107,7 @@ export type MatchEvent =
   | { type: 'ended'; winnerIds: string[] }
   | { type: 'steal'; playerId: string; from: string; helmet: HelmetId }
   | { type: 'evolve'; playerId: string; tier: number }
-  | { type: 'objective'; action: 'held' | 'taken' | 'dropped' | 'returned' | 'scored'; playerId: string; team: number | null };
+  | { type: 'objective'; action: 'held' | 'taken' | 'dropped' | 'returned' | 'scored' | 'opened' | 'banked'; playerId: string; team: number | null };
 
 /** Remembers that an elimination came from a tool, for the kill feed. */
 const byTool = (events: MatchEvent[]): MatchEvent[] => events.map((e) => (e.type === 'eliminated' ? { ...e, melee: true } : e));
@@ -112,6 +121,8 @@ export type BotGoal = 'health' | 'golden' | 'ammo';
 
 export class Match {
   readonly players = new Map<string, PlayerState>();
+  /** Players bots are going easier on for now. Only offline games ever add to it. */
+  readonly eased = new Set<string>();
   timeLeft: number;
   ended = false;
   /** Fallen helmets, waiting to be taken. */
@@ -165,10 +176,25 @@ export class Match {
     return a !== b && a.team !== null && a.team === b.team;
   }
 
+  /** Modes where the objective, not eliminations, decides. */
+  private get scoresPoints(): boolean {
+    return this.config.rules === 'hill' || this.config.rules === 'heist';
+  }
+
+  /** The match's own dice, so a seeded match always plays out the same. */
+  random(): number {
+    return this.rng();
+  }
+
+  /** Leaves a helmet on the floor to be taken. */
+  dropHelmet(helmet: HelmetId, owner: string, position: Vec3, ttl: number): void {
+    this.drops.push({ id: ++this.dropped, helmet, owner, position, ttl });
+  }
+
   /** Eliminations by side, for team modes; each player alone otherwise. */
   score(p: PlayerState): number {
     if (p.team !== null) return this.teamScores[p.team]!;
-    return this.config.rules === 'hill' ? p.points : p.kills;
+    return this.scoresPoints ? p.points : p.kills;
   }
 
   /** Brings an eliminated outside player back when they choose to. */
@@ -202,9 +228,12 @@ export class Match {
       abilityWait: 0,
       home: helmet,
       points: 0,
+      stack: [],
+      banking: 0,
       vigor: 1,
       cloak: 0,
       slow: 0,
+      rush: 0,
       guard: 0,
       guardTime: 0,
       move: createMoveState(vec3()),
@@ -233,7 +262,7 @@ export class Match {
   /** Players ordered best first. */
   standings(): PlayerState[] {
     // On the hill, points decide; everywhere else, eliminations.
-    const main = (p: PlayerState) => (this.config.rules === 'hill' ? p.points : p.kills);
+    const main = (p: PlayerState) => (this.scoresPoints ? p.points : p.kills);
     return [...this.players.values()].sort((a, b) => main(b) - main(a) || b.kills - a.kills || a.deaths - b.deaths || a.name.localeCompare(b.name));
   }
 
@@ -280,6 +309,13 @@ export class Match {
       p.protection = Math.max(0, p.protection - dt);
 
       const cfg = currentWeapon(p.weapon);
+      if (input.burn) {
+        const burned = burnHelmet(this, p);
+        if (burned) {
+          abilityImpulse(burned.ability, p.move, input);
+          events.push(burned.event);
+        }
+      }
       if (input.ability) {
         const used = useAbility(this, p);
         if (used) {
@@ -289,7 +325,7 @@ export class Match {
       }
       const moveEvents = stepMovement(p.move, input, solids, dt, {
         speedMultiplier:
-          (input.ads ? cfg.adsMoveMultiplier : 1) * (p.overlord > 0 ? ITEM_RULES.speedFactor : 1) * (p.slow > 0 ? ABILITY_RULES.shockSlow : 1),
+          (input.ads ? cfg.adsMoveMultiplier : 1) * (p.overlord > 0 ? ITEM_RULES.speedFactor : 1) * (p.slow > 0 ? ABILITY_RULES.shockSlow : 1) * (p.rush > 0 ? ABILITY_RULES.rushSpeed : 1),
         canSprint: !input.ads && !input.fire,
       }, this.map.jumpPads, undefined, this.map.ladders);
       if (moveEvents.jumped || moveEvents.doubleJumped || moveEvents.slideStarted || moveEvents.launched || moveEvents.landed > 0) {
@@ -359,6 +395,7 @@ export class Match {
 
     stepDrops(this, dt, events);
     stepObjective(this, dt, events);
+    stepHeist(this, dt, events);
 
     // 3. Win conditions.
     this.timeLeft = Math.max(0, this.timeLeft - dt);
@@ -487,6 +524,8 @@ export class Match {
       if (attacker && attacker !== victim) attacker.damageDealt += landed;
     }
     victim.sinceHurt = 0;
+    // Being hurt starts banking again.
+    if (landed > 0) victim.banking = 0;
     victim.hurtBy = attacker?.id ?? null;
     if (attacker && attacker !== victim && amount > 0) victim.took.set(attacker.id, (victim.took.get(attacker.id) ?? 0) + amount);
     events.push({ type: 'damage', attackerId: attacker?.id ?? victim.id, victimId, amount, crit });
@@ -541,8 +580,9 @@ export class Match {
     }
     events.push({ type: 'eliminated', attackerId: attacker?.id ?? null, victimId: victim.id, weapon, crit });
     // The helmet stays behind. The Overlord's is not for taking.
-    if (victim.id !== this.objective.boss && this.config.rules !== 'boss' && this.config.helmetDrops !== false) {
-      this.drops.push({ id: ++this.dropped, helmet: victim.helmet, owner: victim.id, position: { ...victim.move.position }, ttl: OBJECTIVES.stealSeconds });
+    if (this.config.rules === 'heist') scatter(this, victim);
+    else if (victim.id !== this.objective.boss && this.config.rules !== 'boss' && this.config.helmetDrops !== false) {
+      this.dropHelmet(victim.helmet, victim.id, { ...victim.move.position }, OBJECTIVES.stealSeconds);
     }
   }
 
@@ -563,7 +603,7 @@ export class Match {
     p.sinceHurt = 0;
     p.meleeWait = 0;
     p.abilityWait = 0;
-    p.cloak = p.slow = p.guard = p.guardTime = 0;
+    p.cloak = p.slow = p.rush = p.guard = p.guardTime = 0;
     p.hurtBy = null;
     p.took = new Map();
   }
@@ -604,6 +644,7 @@ export function sanitizeInput(input: InputCommand): InputCommand {
     ads: input.ads === true,
     reload: input.reload === true,
     ability: input.ability === true,
+    burn: input.burn === true,
     melee: input.melee === true,
     slot: Number.isInteger(input.slot) ? input.slot : -1,
   };

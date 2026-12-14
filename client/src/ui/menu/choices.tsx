@@ -93,7 +93,7 @@ export function BotChoice({ count, least, most, pick, off }: { count: number; le
   );
 }
 
-export const MAP_NOTES: Record<MapId, string> = { scrapyard: 'Cranes and containers', dunes: 'Tunnels, temple and ruins', frostbite: 'A snowed-in outpost', ridgeline: 'Long lanes and high ridges for snipers' };
+export const MAP_NOTES: Record<MapId, string> = { scrapyard: 'Cranes and containers', dunes: 'Tunnels, temple and ruins', frostbite: 'A snowed-in outpost', ridgeline: 'Long lanes for snipers' };
 
 /** The maps as pictures, side by side. */
 export function MapCards({ value, pick }: { value: MapId; pick(map: MapId): void }) {

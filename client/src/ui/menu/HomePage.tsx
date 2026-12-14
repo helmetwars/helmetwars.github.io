@@ -1,10 +1,10 @@
-import { ABILITIES, COSMETICS, HELMETS, QUESTS, questClaimed, type HelmetId, type ModeId } from '@helmet-wars/shared';
+import { ABILITIES, SEASON, COSMETICS, HELMETS, QUESTS, questClaimed, type HelmetId, type ModeId } from '@helmet-wars/shared';
 import { useEffect, useState } from 'react';
 import { claimDaily } from '../../game/core/progress';
 import { recommend } from '../../game/core/recommend';
 import { Icon } from '../icons';
 import { QuickMaps } from './QuickMaps';
-import { Bar, Currency, Panel, Picture, type MenuProps } from './common';
+import { BLOCKED, Bar, Currency, Panel, Picture, type MenuProps } from './common';
 
 function untilMidnight(): string {
   const now = new Date();
@@ -33,7 +33,7 @@ const Heads = ({ ids }: { ids: [HelmetId, number][] }) => (
   </>
 );
 
-export function HomePage({ settings, change, profile, refresh, open, loading, play, online }: MenuProps) {
+export function HomePage({ settings, change, profile, refresh, open, loading, blocked, play, online }: MenuProps) {
   const [left, setLeft] = useState(untilMidnight);
   useEffect(() => {
     const timer = setInterval(() => setLeft(untilMidnight()), 30000);
@@ -75,9 +75,10 @@ export function HomePage({ settings, change, profile, refresh, open, loading, pl
 
   return (
     <>
+
       <div className="welcome">
         <em className="display season-tag">
-          <Icon name="crown" /> Season 1
+          <Icon name="crown" /> Season {SEASON.number}
         </em>
         <p className="display over">Welcome to</p>
         <h2 className="display">
@@ -98,26 +99,26 @@ export function HomePage({ settings, change, profile, refresh, open, loading, pl
           close={() => setChoosing(false)}
           pick={(map) => {
             change({ map });
-            start('ffa');
+            start('heist');
           }}
         />
       )}
 
-      <button className="quick display" disabled={loading} onClick={() => setChoosing(true)}>
+      <button className="quick display" disabled={loading || blocked} onClick={() => setChoosing(true)}>
         <i className="badge">
           <Icon name="play" />
         </i>
         <span>
-          {loading ? 'Loading…' : 'Quick play'}
-          <small>Free for all against bots</small>
+          {loading ? 'Loading…' : blocked ? BLOCKED : 'Quick play'}
+          <small>Helmet Heist against bots</small>
         </span>
         <i className="arrows" aria-hidden>
           ›››
         </i>
       </button>
 
-      <button className="join-game display" disabled={loading} onClick={joinGame}>
-        <Icon name="link" /> Public play
+      <button className="join-game display" disabled={loading || blocked} onClick={joinGame}>
+        <Icon name="link" /> {blocked ? BLOCKED : 'Public play'}
       </button>
       {presence && (
         <p className="online-now" role="status">
@@ -127,22 +128,22 @@ export function HomePage({ settings, change, profile, refresh, open, loading, pl
       {joinNote && <p className="status" role="status">{joinNote}</p>}
 
       <div className="modes">
-        <button className="mode team" disabled={loading} onClick={() => start('teams')}>
+        <button className="mode team" disabled={loading || blocked} title={blocked ? BLOCKED : loading ? 'Still loading' : undefined} onClick={() => start('teams')}>
           <b className="display">Team</b>
           <span className="display">Battle</span>
           <div>
             <Heads ids={[['volt', 0.55], ['volt', 0.4], ['samurai', -0.4], ['samurai', -0.55]]} />
           </div>
-          <em className="display">Play</em>
+          <em className="display">{blocked ? BLOCKED : loading ? 'Loading…' : 'Play'}</em>
         </button>
-        <button className="mode duel" disabled={loading} onClick={() => start('hill')}>
+        <button className="mode duel" disabled={loading || blocked} title={blocked ? BLOCKED : loading ? 'Still loading' : undefined} onClick={() => start('hill')}>
           <b className="display">King of</b>
-          <span className="display">The Hill</span>
+          <span className="display">the Hill</span>
           <div>
             <Icon name="crown" />
             <Picture look={{ helmet: 'knight', turn: -0.35 }} />
           </div>
-          <em className="display">Play</em>
+          <em className="display">{blocked ? BLOCKED : loading ? 'Loading…' : 'Play'}</em>
         </button>
         <button className="mode custom" onClick={() => open('room')}>
           <b className="display">Custom</b>
@@ -158,7 +159,7 @@ export function HomePage({ settings, change, profile, refresh, open, loading, pl
       <button className="nameplate" onClick={() => open('locker')} title="Change helmet">
         <b className="display">{HELMETS[settings.helmet].name}</b>
         <span>
-          <Icon name="bolt" /> {ABILITIES[HELMETS[settings.helmet].ability].name}
+          <Icon name="bolt" /> {ABILITIES[settings.ability || HELMETS[settings.helmet].ability].name}
         </span>
       </button>
 

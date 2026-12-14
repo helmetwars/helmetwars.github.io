@@ -1,6 +1,7 @@
 import { NET, type ClientMessage, type ServerMessage } from '@helmet-wars/shared';
 import { randomBytes } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { LIMITS, addressOf, originAllowed, type Seats } from './guard';
 import type { Connection, Rooms } from './rooms';
 
 /**
@@ -23,22 +24,25 @@ interface Poller {
   heard: number;
   since: number;
   count: number;
+  opened: number;
 }
 
-export function httpRooms(rooms: Rooms, room: () => boolean) {
+export function httpRooms(rooms: Rooms, room: () => boolean, seats: Seats) {
   const pollers = new Map<string, Poller>();
 
   const drop = (id: string) => {
     const poller = pollers.get(id);
     if (!poller) return;
     pollers.delete(id);
+    seats.free(poller.connection.address ?? '');
     rooms.drop(poller.connection);
   };
 
-  const open = (): string => {
+  const open = (address: string): string => {
     const id = randomBytes(18).toString('hex');
     const waiting: ServerMessage[] = [];
     const connection: Connection = {
+      address,
       send: (message) => {
         const last = waiting.at(-1);
         // Only the newest picture of a match matters, but no event may be lost.
@@ -48,19 +52,19 @@ export function httpRooms(rooms: Rooms, room: () => boolean) {
       },
       congested: () => false,
     };
-    pollers.set(id, { connection, waiting, heard: performance.now(), since: performance.now(), count: 0 });
+    pollers.set(id, { connection, waiting, heard: performance.now(), since: performance.now(), count: 0, opened: performance.now() });
     return id;
   };
 
-  const reply = (response: ServerResponse, status: number, body: unknown) => {
-    // Any page may ask: the game can be hosted somewhere other than its server.
-    response.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', 'access-control-allow-origin': '*' });
+  const reply = (response: ServerResponse, status: number, body: unknown, origin = '') => {
+    // Only the sites allowed to connect may read the answer.
+    response.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', ...(origin && { 'access-control-allow-origin': origin, vary: 'origin' }) });
     response.end(JSON.stringify(body));
   };
 
-  const exchange = (response: ServerResponse, id: string, body: string) => {
+  const exchange = (response: ServerResponse, id: string, body: string, origin: string) => {
     const poller = pollers.get(id);
-    if (!poller) return reply(response, 410, { gone: true });
+    if (!poller) return reply(response, 410, { gone: true }, origin);
     const now = performance.now();
     poller.heard = now;
     if (now - poller.since >= 1000) {
@@ -71,7 +75,7 @@ export function httpRooms(rooms: Rooms, room: () => boolean) {
     try {
       messages = body ? JSON.parse(body) : [];
     } catch {
-      return reply(response, 400, { bad: true });
+      return reply(response, 400, { bad: true }, origin);
     }
     if (Array.isArray(messages)) {
       for (const message of messages) {
@@ -83,12 +87,12 @@ export function httpRooms(rooms: Rooms, room: () => boolean) {
         }
       }
     }
-    reply(response, 200, poller.waiting.splice(0));
+    reply(response, 200, poller.waiting.splice(0), origin);
   };
 
   const check = setInterval(() => {
     const now = performance.now();
-    for (const [id, poller] of pollers) if (now - poller.heard > SILENT_MS) drop(id);
+    for (const [id, poller] of pollers) if (now - poller.heard > SILENT_MS || (now - poller.opened > LIMITS.roomlessMs && !rooms.holds(poller.connection))) drop(id);
   }, 2000);
 
   return {
@@ -101,6 +105,11 @@ export function httpRooms(rooms: Rooms, room: () => boolean) {
         reply(response, 405, { post: true });
         return true;
       }
+      if (!originAllowed(request)) {
+        reply(response, 403, { origin: false });
+        return true;
+      }
+      const origin = String(request.headers.origin ?? '');
       let body = '';
       let over = false;
       request.on('data', (chunk) => {
@@ -109,10 +118,14 @@ export function httpRooms(rooms: Rooms, room: () => boolean) {
         over = body.length > MAX_BODY;
       });
       request.on('end', () => {
-        if (over) return reply(response, 413, { large: true });
-        if (action === 'open') return room() ? reply(response, 200, { id: open() }) : reply(response, 503, { busy: true });
-        if (action.startsWith('x/')) return exchange(response, action.slice(2), body);
-        reply(response, 404, { unknown: true });
+        if (over) return reply(response, 413, { large: true }, origin);
+        if (action === 'open') {
+          const address = addressOf(request);
+          if (!room() || !seats.take(address)) return reply(response, 503, { busy: true }, origin);
+          return reply(response, 200, { id: open(address) }, origin);
+        }
+        if (action.startsWith('x/')) return exchange(response, action.slice(2), body, origin);
+        reply(response, 404, { unknown: true }, origin);
       });
       return true;
     },

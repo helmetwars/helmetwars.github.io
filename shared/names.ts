@@ -82,6 +82,15 @@ export function cleanName(name: string): string {
   return kept && isNameAllowed(kept) ? kept : 'Player';
 }
 
+/** The bots' names (the same list is in supabase/lock-leaderboard.sql). */
+export const BOT_NAMES = ['Rivet', 'Bolt', 'Sprocket', 'Crank', 'Torque', 'Gasket', 'Piston'];
+
+/** A name nobody chose ("Player", "Player 12") or a bot's: it gets no place on the leaderboard. */
+export function isDefaultName(name: string): boolean {
+  const tidy = name.trim().toLowerCase();
+  return /^player ?[0-9]*$/.test(tidy) || BOT_NAMES.some((bot) => bot.toLowerCase() === tidy);
+}
+
 /** A name as it is shown on the leaderboard: a flagged name keeps its first half and the rest becomes *, so it stays readable. */
 export function censored(name: string): string {
   if (isNameAllowed(name)) return name;

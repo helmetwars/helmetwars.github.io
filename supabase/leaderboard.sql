@@ -1,4 +1,7 @@
 -- Helmet Wars leaderboard: minutes played, and keeping stats when a player renames.
+-- AFTER running this file, always run lock-leaderboard.sql too: this file alone puts back the unguarded
+-- submit_result.
+--
 -- Run this whole file once in the Supabase SQL editor (project qccwbnvioyaybjbvmfdj). Safe to run again.
 -- Assumes the table `leaderboard` already exists with a unique `name` column (the key), and columns
 -- matches, wins, kills, deaths (as the game reads them). If `name` is not unique, stop and ask first.

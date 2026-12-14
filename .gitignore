@@ -10,3 +10,4 @@ deploy/
 # Generated sound previews.
 docs/audio/
 !client/.env.production
+client/_thumbs.html
