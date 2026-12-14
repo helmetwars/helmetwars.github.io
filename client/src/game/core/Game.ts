@@ -452,7 +452,6 @@ export class Game {
       'keydown',
       (e) => {
         if (!this.input.enabled || e.repeat) return;
-        if (e.code === 'KeyG') this.toggleGreybox();
         if (e.code === 'KeyO') this.overview = !this.overview;
         if (e.code === 'KeyT') {
           const view = nextView(this.settings.view);
@@ -798,15 +797,6 @@ export class Game {
     this.input.yaw = spawn.yaw;
     this.input.pitch = 0;
     this.recoil = 0;
-  }
-
-  private toggleGreybox(): void {
-    const art = this.current.art;
-    if (!art) return;
-    this.useArt = !this.useArt;
-    art.art.visible = this.useArt;
-    art.greybox.visible = !this.useArt;
-    this.renderer.shadowMap.needsUpdate = true;
   }
 
   private resize(): void {

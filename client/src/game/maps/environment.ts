@@ -1,6 +1,7 @@
 import { createRng, type MapDefinition } from '@helmet-wars/shared';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { festive } from './festive';
 
 /**
  * Sky, distant scenery, ground and lighting. The yard is matched to the Scrapyard reference art;
@@ -563,7 +564,7 @@ export function addEnvironment(scene: THREE.Scene, map: MapDefinition, mood: Moo
   const outside = new THREE.Mesh(new THREE.CircleGeometry(220, 40), outsideMaterial);
   outside.rotation.x = -Math.PI / 2;
   outside.position.y = -0.05;
-  into.add(floor, outside, contactShadows(map));
+  into.add(floor, outside, contactShadows(map), festive(map));
 
   // Warm halos around the floodlights.
   const halo = glowTexture();
