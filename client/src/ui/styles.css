@@ -1167,6 +1167,11 @@ input[type='range'] { width: 100%; accent-color: var(--orange); }
 .name-first input { height: 46px; padding: 0 12px; border-radius: 9px; border: 2px solid rgb(255 255 255 / 0.2); background: rgb(0 0 0 / 0.3); color: #fff; font-size: 18px; }
 .name-first button { height: 46px; border-radius: 9px; font-size: 18px; background: #2263bd; }
 .name-first button:disabled { opacity: 0.45; cursor: default; }
+/* The "what's new" card shares the name card's look. */
+.whats-new > div { display: grid; gap: 12px; width: min(380px, 90vw); max-height: 90vh; overflow: auto; padding: 22px; box-sizing: border-box; border-radius: 14px; background: #14192e; border: 2px solid rgb(255 255 255 / 0.14); }
+.whats-new ul { margin: 0; padding-left: 18px; display: grid; gap: 7px; font-size: 14px; color: var(--muted); }
+.whats-new b { color: #fff; }
+.name-first.whats-new button.all { height: auto; background: none; font-size: 14px; color: var(--muted); text-decoration: underline; }
 .quest { padding: 7px 0; border: 0; }
 .quest .bar { height: 8px; }
 .quest .bar i { background: #47d97f; }

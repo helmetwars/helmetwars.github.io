@@ -20,6 +20,7 @@ import { Hud } from '../ui/Hud';
 import type { Preview, Tab } from '../ui/menu/common';
 import { Menu } from '../ui/menu/Menu';
 import { NameFirst } from '../ui/NameFirst';
+import { WhatsNew } from '../ui/WhatsNew';
 import { Pause } from '../ui/Pause';
 import { Redeploy } from '../ui/Redeploy';
 import { Results } from '../ui/Results';
@@ -463,6 +464,7 @@ export function App() {
         </p>
       )}
       {phase === 'playing' && kill && <KillBanner key={kill.id} kill={kill} />}
+      {phase === 'menu' && named && tab === 'home' && <WhatsNew more={() => setTab('versions')} />}
       {home && !named && (
         <NameFirst
           save={(name) => {

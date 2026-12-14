@@ -316,3 +316,8 @@ Owner: ladders fail when approached from the side of the wall. Cause: a ladder o
 ## Release (2026-12-13)
 
 The owner asked for the update to be released. The countdown to 2026-12-14 was removed first.
+
+## Christmas decorations and "what's new" card (2026-12-13)
+
+- `client/src/game/maps/festive.ts` puts lights, wreaths and little trees on the boundary walls of each map (visual only, no collision). Remove its call in `environment.ts` after the holidays.
+- `client/src/ui/WhatsNew.tsx` shows once per browser on the home page; change `NEWS` to show it again.
